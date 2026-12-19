@@ -1,0 +1,7 @@
+---
+// ArabicSegment — সব আরবী খণ্ডের মোড়ক; ফেজ-ট্রান্সফর্মের একক টার্গেট (প্ল্যান §৫)
+import { esc } from "../lib/inline.mjs";
+interface Props { ar: string; cls: string; ref?: string; }
+const { ar, cls, ref } = Astro.props;
+---
+<div class="ar" dir="rtl" lang="ar" data-ar-class={cls}>{ar}{ref && <span class="qref"> [ {esc(ref)} ]</span>}</div>

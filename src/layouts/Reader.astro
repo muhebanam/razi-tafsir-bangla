@@ -1,0 +1,65 @@
+---
+// Reader.astro — গ্লোবাল লেয়াউট: হেডার, বাম-সাইডবার, মূল-কলাম (প্ল্যান §৪)
+import "../styles/global.css";
+import Sidebar from "../components/Sidebar.astro";
+import { indexCards, nn } from "../lib/content.mjs";
+
+interface Props { title: string; current?: number; }
+const { title, current } = Astro.props;
+const PHASE = (import.meta.env.PHASE ?? "bilingual");
+const surahs = indexCards();
+---
+<!doctype html>
+<html lang="bn" class:list={["phase-" + PHASE]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — তাফসীরে কাবীর</title>
+    <meta name="description" content="ইমাম ফখরুদ্দীন আর-রাযীর তাফসীরে কাবীর (মাফাতীহুল গায়ব) বাংলা অনুবাদ — পাঠ-সংস্করণ" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Noto+Naskh+Arabic&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" />
+    <script is:inline>
+      // থিম ফ্ল্যাশ-প্রতিরোধ
+      try {
+        var t = localStorage.getItem("rk-theme");
+        if (t) document.documentElement.setAttribute("data-theme", t);
+        if (localStorage.getItem("rk-ar") === "hide") document.documentElement.classList.add("hide-ar");
+        if (localStorage.getItem("rk-dh") === "on") document.documentElement.classList.add("show-dh");
+        var fs = localStorage.getItem("rk-fs");
+        if (fs) document.documentElement.setAttribute("data-fs", fs);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <button class="drawer-toggle" id="drawer-btn" aria-label="সূরা-তালিকা" style="display:inline-block">☰</button>
+      <a class="brand" href="/">তাফসীরে কাবীর <small>— মাফাতীহুল গায়ব</small></a>
+      <span class="spacer" />
+      {PHASE === "bilingual" && <span class="phase-badge">দ্বিভাষিক পর্যায়</span>}
+      <button class="drawer-toggle" id="theme-btn">দিন/রাত</button>
+    </header>
+    <div class="shell">
+      <Sidebar surahs={surahs} current={current} />
+      <main class="reader">
+        <slot />
+      </main>
+      <slot name="rail" />
+    </div>
+    <script is:inline>
+      (function () {
+        var btn = document.getElementById("drawer-btn");
+        if (btn) btn.addEventListener("click", function () {
+          document.getElementById("sidebar").classList.toggle("drawer-open");
+        });
+        var tb = document.getElementById("theme-btn");
+        if (tb) tb.addEventListener("click", function () {
+          var root = document.documentElement;
+          var t = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          root.setAttribute("data-theme", t);
+          try { localStorage.setItem("rk-theme", t); } catch (e) {}
+        });
+      })();
+    </script>
+  </body>
+</html>

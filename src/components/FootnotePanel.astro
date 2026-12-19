@@ -1,0 +1,47 @@
+---
+// FootnotePanel — অনুবাদকীয় (১৩০-মডেল) ও তাহকীকী স্তর আলাদা (প্ল্যান §৫)
+import { esc } from "../lib/inline.mjs";
+
+interface Props { footnotes: any; unitId: string; fnIndex: Map<string, number>; }
+const { footnotes, unitId, fnIndex } = Astro.props;
+const tr = Object.entries(footnotes.tr ?? {});
+const dh = Object.entries(footnotes.dh ?? {});
+const order = (id: string) => fnIndex.get(id) ?? "*";
+
+function stripMarkers(text: string) {
+  // তাহকীকী প্রথম-লাইন ট্যাগ **[হাদীস-তাখরীজ — …]** পৃথক করা
+  const m = text.match(/^\*\*\[(.+?)\]\*\*\s*([\s\S]*)$/);
+  if (m) return { tag: m[1], body: m[2] };
+  return { tag: null, body: text };
+}
+---
+{tr.length > 0 && (
+  <div class="fn-list">
+    <h3>পাদটীকা (অনুবাদকীয়)</h3>
+    <ol>
+      {tr.map(([id, text]) => (
+        <li id={`fn-${unitId}-${id}`} data-fn-id={id}>
+          <span class="fn-num">[{order(id)}]</span>{esc(text as string)}
+          <a class="backref" href={`#fnref-${unitId}-${id}`}>↩</a>
+        </li>
+      ))}
+    </ol>
+  </div>
+)}
+{dh.length > 0 && (
+  <div class="fn-list fn-layer-dh">
+    <h3>পাদটীকা (তাহকীকী স্তর — গবেষণা পাঠ)</h3>
+    <ol>
+      {dh.map(([id, raw]) => {
+        const { tag, body } = stripMarkers(raw as string);
+        return (
+          <li id={`fn-${unitId}-${id}`} data-fn-id={id}>
+            {tag && <span class="fn-tag">[{tag}] </span>}
+            {esc(body)}
+            <a class="backref" href={`#fnref-${unitId}-${id}`}>↩</a>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+)}

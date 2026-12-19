@@ -1,0 +1,20 @@
+---
+// পাঠ-পৃষ্ঠা অংশ ১ — /surah/{NN}/{kind}/{num}/ (প্ল্যান §৬)
+import UnitPage from "../../../../../components/UnitPage.astro";
+import { publishedSurahs, nn } from "../../../../../lib/content.mjs";
+import { unitSequence } from "../../../../../lib/units.mjs";
+
+export function getStaticPaths() {
+  return publishedSurahs().flatMap((s) =>
+    unitSequence(s.n)
+      .filter((seg) => seg.part === 1)
+      .map((seg) => ({
+        params: { nn: nn(s.n), kind: seg.unit.kind, num: String(seg.unit.num).padStart(2, "0") },
+        props: { surah: s, seg },
+      })),
+  );
+}
+
+const { surah, seg } = Astro.props;
+---
+<UnitPage surah={surah} seg={seg} />

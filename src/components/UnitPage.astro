@@ -1,0 +1,72 @@
+---
+// UnitPage — পাঠ-পৃষ্ঠার পূর্ণ রেন্ডার (রুকু/অধ্যায়, অংশ-সচেতন) — দুই রুট-ফাইলের শেয়ার্ড বডি
+import Reader from "../layouts/Reader.astro";
+import Breadcrumb from "./Breadcrumb.astro";
+import PhaseBanner from "./PhaseBanner.astro";
+import ReaderToolbar from "./ReaderToolbar.astro";
+import BlockContent from "./BlockContent.astro";
+import FootnotePanel from "./FootnotePanel.astro";
+import TocRail from "./TocRail.astro";
+import PrevNext from "./PrevNext.astro";
+import { publishedSurahs, nn } from "../lib/content.mjs";
+import { footnoteOrder, bnNum } from "../lib/inline.mjs";
+import { unitSequence, partUrl } from "../lib/units.mjs";
+
+const { surah, seg } = Astro.props;
+const PHASE = (import.meta.env.PHASE ?? "bilingual");
+const { unit } = seg;
+const pBlocks = unit.blocks.slice(seg.from, seg.to);
+const pToc = (unit.toc ?? []).filter((t) => {
+  if (t.t === "ay") return pBlocks.some((b) => b.t === "ayah" && b.n === t.n);
+  return pBlocks.some((b) => b.anchor === t.anchor);
+});
+const refsInPart = new Set();
+for (const b of pBlocks) for (const f of ["text", "bn", "intro"]) {
+  if (!b[f]) continue;
+  for (const m of b[f].matchAll(/\[\^([A-Za-z0-9_-]+)\](?!:)/g)) refsInPart.add(m[1]);
+}
+const pFns = {
+  tr: Object.fromEntries(Object.entries(unit.footnotes?.tr ?? {}).filter(([k]) => refsInPart.has(k))),
+  dh: Object.fromEntries(Object.entries(unit.footnotes?.dh ?? {}).filter(([k]) => refsInPart.has(k))),
+};
+const fnIndex = footnoteOrder(pFns, pBlocks);
+
+const flat = unitSequence(surah.n);
+const fi = flat.findIndex((x) => x.unit.id === unit.id && x.part === seg.part);
+const neighbor = (off) => {
+  const x = flat[fi + off];
+  if (x) return { href: partUrl(surah.n, x), title: x.total > 1 ? `${x.unit.title} — অংশ ${bnNum(x.part)}` : x.unit.title };
+  const other = off > 0
+    ? publishedSurahs().find((s) => s.n === surah.n + 1)
+    : publishedSurahs().find((s) => s.n === surah.n - 1);
+  if (!other) return undefined;
+  const oflat = unitSequence(other.n);
+  const target = off > 0 ? oflat[0] : oflat[oflat.length - 1];
+  return { href: partUrl(other.n, target), title: `সূরা ${other.name_bn} — ${target.unit.title}` };
+};
+
+const unitLabel = unit.kind === "ruku" ? `রুকু ${bnNum(unit.num)}` : `অধ্যায়/পরিশিষ্ট ${bnNum(unit.num)}`;
+const ayahRange = unit.ayah_from ? ` (আয়াত ${bnNum(unit.ayah_from)}–${bnNum(unit.ayah_to)})` : "";
+const partSuffix = seg.total > 1 ? ` — অংশ ${bnNum(seg.part)}/${bnNum(seg.total)}` : "";
+---
+<Reader title={`${surah.name_bn} — ${unitLabel}`} current={surah.n}>
+  <Breadcrumb trail={[
+    { href: "/", label: "সূচিপত্র" },
+    { href: `/surah/${nn(surah.n)}/`, label: `সূরা ${surah.name_bn}` },
+    { label: `${unitLabel}${ayahRange}${partSuffix}` },
+  ]} />
+  <div class="ruku-sticky">
+    {unit.title}{seg.total > 1 && <small>অংশ {bnNum(seg.part)}/{bnNum(seg.total)}</small>}
+  </div>
+  <ReaderToolbar />
+  {PHASE === "bilingual" && <PhaseBanner />}
+  <article>
+    {pBlocks.map((blk) => (
+      <BlockContent blk={blk} unitId={`${unit.id}-p${seg.part}`} fnIndex={fnIndex} phase={PHASE} />
+    ))}
+  </article>
+  <FootnotePanel footnotes={pFns} unitId={`${unit.id}-p${seg.part}`} fnIndex={fnIndex} />
+  <PrevNext prev={neighbor(-1)} next={neighbor(1)} />
+</Reader>
+
+<TocRail slot="rail" toc={pToc} title={unit.title} />

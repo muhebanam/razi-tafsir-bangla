@@ -1,0 +1,16 @@
+---
+// Sidebar — বাম সাইডবার: ১১৪ সূরার তালিকা + স্ট্যাটাস ব্যাজ (প্ল্যান §৪)
+import { esc } from "../lib/inline.mjs";
+interface Props { surahs: any[]; current?: number; }
+const { surahs, current } = Astro.props;
+---
+<nav class="sidebar" id="sidebar" aria-label="সূরা-তালিকা">
+  {surahs.map((s) => (
+    <a class={`surah-link ${s.n === current ? "active" : ""} ${s.status === "ongoing" ? "disabled" : ""}`}
+       href={s.status === "published" ? `/surah/${String(s.n).padStart(2, "0")}/` : undefined}
+       aria-disabled={s.status === "ongoing" ? "true" : undefined}>
+      <span>{s.n}. {esc(s.name_bn)}</span>
+      <span class={`status ${s.status}`}>{s.status === "published" ? "প্রকাশিত" : "চলমান"}</span>
+    </a>
+  ))}
+</nav>

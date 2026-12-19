@@ -1,0 +1,13 @@
+---
+// Breadcrumb — সূচিপত্র › সূরা › রুকু (আয়াত-পরিসর) (প্ল্যান §৬)
+interface Props { trail: { href?: string; label: string }[]; }
+const { trail } = Astro.props;
+---
+<nav class="breadcrumb" aria-label="ব্রেডক্রাম্ব">
+  {trail.map((t, i) => (
+    <>
+      {t.href ? <a href={t.href}>{t.label}</a> : <span>{t.label}</span>}
+      {i < trail.length - 1 && <span class="sep">›</span>}
+    </>
+  ))}
+</nav>

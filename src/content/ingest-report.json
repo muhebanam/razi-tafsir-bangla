@@ -1,0 +1,96 @@
+{
+ "surahs": {
+  "1": {
+   "units": 27,
+   "blocks": 3431,
+   "usmani_blocks_total": 112,
+   "self_ayat_covered": 0,
+   "metadata_dropped": 22,
+   "arabic_headings_dropped": 0,
+   "footnote_defs": 166,
+   "prose_blocks": 119
+  },
+  "2": {
+   "units": 40,
+   "blocks": 15600,
+   "usmani_blocks_total": 1077,
+   "self_ayat_covered": 286,
+   "metadata_dropped": 24,
+   "arabic_headings_dropped": 323,
+   "footnote_defs": 92,
+   "prose_blocks": 40
+  },
+  "3": {
+   "units": 20,
+   "blocks": 5567,
+   "usmani_blocks_total": 1587,
+   "self_ayat_covered": 200,
+   "metadata_dropped": 0,
+   "arabic_headings_dropped": 0,
+   "footnote_defs": 410,
+   "prose_blocks": 22
+  },
+  "4": {
+   "units": 24,
+   "blocks": 8382,
+   "usmani_blocks_total": 1244,
+   "self_ayat_covered": 176,
+   "metadata_dropped": 3,
+   "arabic_headings_dropped": 0,
+   "footnote_defs": 894,
+   "prose_blocks": 118
+  },
+  "5": {
+   "units": 16,
+   "blocks": 2598,
+   "usmani_blocks_total": 332,
+   "self_ayat_covered": 120,
+   "metadata_dropped": 0,
+   "arabic_headings_dropped": 0,
+   "footnote_defs": 155,
+   "prose_blocks": 9
+  },
+  "6": {
+   "units": 20,
+   "blocks": 4124,
+   "usmani_blocks_total": 1261,
+   "self_ayat_covered": 165,
+   "metadata_dropped": 0,
+   "arabic_headings_dropped": 0,
+   "footnote_defs": 287,
+   "prose_blocks": 9
+  },
+  "7": {
+   "units": 24,
+   "blocks": 3674,
+   "usmani_blocks_total": 1064,
+   "self_ayat_covered": 206,
+   "metadata_dropped": 0,
+   "arabic_headings_dropped": 0,
+   "footnote_defs": 376,
+   "prose_blocks": 8
+  },
+  "8": {
+   "units": 10,
+   "blocks": 950,
+   "usmani_blocks_total": 230,
+   "self_ayat_covered": 75,
+   "metadata_dropped": 0,
+   "arabic_headings_dropped": 0,
+   "footnote_defs": 134,
+   "prose_blocks": 5
+  },
+  "9": {
+   "units": 16,
+   "blocks": 2571,
+   "usmani_blocks_total": 621,
+   "self_ayat_covered": 129,
+   "metadata_dropped": 0,
+   "arabic_headings_dropped": 0,
+   "footnote_defs": 345,
+   "prose_blocks": 15
+  }
+ },
+ "warnings": [],
+ "failures": []
+}

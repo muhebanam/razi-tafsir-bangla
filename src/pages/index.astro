@@ -1,0 +1,18 @@
+---
+// index.astro — ১১৪ সূরার গ্রিড (সূচিপত্র) (প্ল্যান §৬)
+import Reader from "../layouts/Reader.astro";
+import SurahGrid from "../components/SurahGrid.astro";
+import { indexCards } from "../lib/content.mjs";
+const surahs = indexCards();
+const published = surahs.filter((s) => s.status === "published").length;
+---
+<Reader title="সূচিপত্র">
+  <section class="surah-header">
+    <div class="ar-name" dir="rtl" lang="ar">تَفْسِيرُ الْكَبِيرِ — مَفَاتِيحُ الْغَيْبِ</div>
+    <h1>তাফসীরে কাবীর (মাফাতীহুল গায়ব)</h1>
+    <p class="meta-line">
+      ইমাম ফখরুদ্দীন আর-রাযী (রহ.) [৫৪৪–৬০৬ হি.] প্রণীত বাংলা অনুবাদ · এখন প্রকাশিত {published}টি সূরা · মোট ১১৪ সূরা
+    </p>
+  </section>
+  <SurahGrid surahs={surahs} />
+</Reader>

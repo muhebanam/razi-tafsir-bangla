@@ -1,0 +1,24 @@
+---
+// SurahGrid — হোমে ১১৪ কার্ড: নাম, আয়াতসংখ্যা, স্ট্যাটাস ব্যাজ (প্ল্যান §৫)
+import { esc } from "../lib/inline.mjs";
+interface Props { surahs: any[]; }
+const { surahs } = Astro.props;
+---
+<div class="grid-114">
+  {surahs.map((s) => s.status === "published" ? (
+    <a class="surah-card" href={`/surah/${String(s.n).padStart(2, "0")}/`}>
+      <span class={`st ${s.status}`}>প্রকাশিত</span>
+      <span class="num">{s.n}</span>
+      <div class="nm">{esc(s.name_bn)}</div>
+      {s.name_ar && <div class="nm-ar" lang="ar" dir="rtl">{s.name_ar}</div>}
+      <div class="meta">{s.ayah_count} আয়াত{s.revelation ? ` · ${s.revelation}` : ""}</div>
+    </a>
+  ) : (
+    <span class="surah-card disabled">
+      <span class={`st ${s.status}`}>অনুবাদ চলমান</span>
+      <span class="num">{s.n}</span>
+      <div class="nm">{esc(s.name_bn)}</div>
+      <div class="meta">{s.ayah_count} আয়াত</div>
+    </span>
+  ))}
+</div>

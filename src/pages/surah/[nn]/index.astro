@@ -1,0 +1,60 @@
+---
+// surah/[nn]/index.astro — সূরা-ওভারভিউ: পরিচিতি + রুকু-নেভিগেটর (প্ল্যান §৬)
+import Reader from "../../../layouts/Reader.astro";
+import Breadcrumb from "../../../components/Breadcrumb.astro";
+import PhaseBanner from "../../../components/PhaseBanner.astro";
+import BlockContent from "../../../components/BlockContent.astro";
+import FootnotePanel from "../../../components/FootnotePanel.astro";
+import PrevNext from "../../../components/PrevNext.astro";
+import { publishedSurahs, surahUnits, nn } from "../../../lib/content.mjs";
+import { esc, footnoteOrder, inlineRender } from "../../../lib/inline.mjs";
+
+export function getStaticPaths() {
+  return publishedSurahs().map((s) => ({ params: { nn: nn(s.n) }, props: { surah: s } }));
+}
+
+const { surah } = Astro.props;
+const PHASE = (import.meta.env.PHASE ?? "bilingual");
+const units = surahUnits(surah.n);
+const meta = surah.meta;
+const introFns = meta.intro_footnotes ?? { tr: {}, dh: {} };
+const fnIndex = footnoteOrder(introFns, meta.intro_blocks ?? []);
+
+// পূর্ববর্তী/পরবর্তী সূরা সেতু
+const all = publishedSurahs();
+const si = all.findIndex((s) => s.n === surah.n);
+const prevSurah = all[si - 1];
+const nextSurah = all[si + 1];
+---
+<Reader title={`${surah.name_bn}`} current={surah.n}>
+  <Breadcrumb trail={[
+    { href: "/", label: "সূচিপত্র" },
+    { label: `সূরা ${surah.name_bn}` },
+  ]} />
+  <section class="surah-header">
+    {meta.name_ar && <div class="ar-name" dir="rtl" lang="ar">سُورَةُ {meta.name_ar}</div>}
+    <h1>সূরা {esc(surah.name_bn)}</h1>
+    <p class="meta-line">
+      {meta.revelation} · {meta.ayah_count} আয়াত · {meta.unit_type === "chapter" ? `${meta.unit_count} অধ্যায়/পরিশিষ্ট` : `${meta.unit_count} রুকু`}
+    </p>
+  </section>
+  {PHASE === "bilingual" && <PhaseBanner />}
+  {meta.intro_blocks?.length > 0 && (
+    <section>
+      {meta.intro_blocks.map((blk) => <BlockContent blk={blk} unitId="intro" fnIndex={fnIndex} phase={PHASE} />)}
+      <FootnotePanel footnotes={introFns} unitId="intro" fnIndex={fnIndex} />
+    </section>
+  )}
+  <h3 style="margin-top:2rem">{meta.unit_type === "chapter" ? "অধ্যায় ও পরিশিষ্টসমূহ" : "রুকুসমূহ"}</h3>
+  <div class="unit-list">
+    {units.map((u) => (
+      <a href={`/surah/${nn(surah.n)}/${u.kind}/${String(u.num).padStart(2, "0")}/`}>
+        {esc(u.title)} <small style="color:var(--ink-soft)">{u.blocks.length} ব্লক</small>
+      </a>
+    ))}
+  </div>
+  <PrevNext
+    prev={prevSurah && { href: `/surah/${nn(prevSurah.n)}/`, title: `সূরা ${prevSurah.name_bn}` }}
+    next={nextSurah && { href: `/surah/${nn(nextSurah.n)}/`, title: `সূরা ${nextSurah.name_bn}` }}
+  />
+</Reader>

@@ -1,0 +1,32 @@
+---
+// TocRail — বর্তমান রুকুর আয়াত/মাসআলা আউটলাইন, স্ক্রল-স্পাই (প্ল্যান §৪)
+import { esc, bnNum } from "../lib/inline.mjs";
+interface Props { toc: any[]; title: string; }
+const { toc, title } = Astro.props;
+---
+<nav class="toc-rail" aria-label="পাঠ-সূচি">
+  <div style="font-weight:700; margin-bottom:0.4rem">{esc(title)}</div>
+  {toc.map((t) => t.t === "ay"
+    ? <a class="ay-chip" href={`#ay-${t.n}`}>আয়াত {bnNum(t.n)}</a>
+    : <a class="ms-item" href={`#${t.anchor}`}>{esc(t.text).slice(0, 64)}</a>)}
+</nav>
+
+<script is:inline>
+  (function () {
+    var rail = document.querySelector(".toc-rail");
+    if (!rail || !("IntersectionObserver" in window)) return;
+    var targets = document.querySelectorAll("[id]");
+    var links = {};
+    rail.querySelectorAll("a").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          Object.values(links).forEach(function (a) { a.classList.remove("active"); });
+          var a = links[e.target.id];
+          if (a) { a.classList.add("active"); }
+        }
+      });
+    }, { rootMargin: "-70px 0px -70% 0px" });
+    targets.forEach(function (t) { if (links[t.id]) io.observe(t); });
+  })();
+</script>

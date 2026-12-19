@@ -1,0 +1,304 @@
+/* global.css — তাফসীরে কাবীর রিডার ডিজাইন-টোকেন (প্ল্যান §৪) */
+
+:root {
+  /* হালকা পার্চমেন্ট-প্যালেট (light) */
+  --bg: #faf6ee;
+  --bg-elev: #f3ecdf;
+  --ink: #2b2118;
+  --ink-soft: #6b5d4d;
+  --accent: #1e6b52;
+  --accent-soft: #e4efe9;
+  --border: #e2d8c3;
+  --tint-ar: #fbf3df;
+
+  /* ফন্ট */
+  --font-bn: "Noto Sans Bengali", "Kalpurush", "SolaimanLipi", "Nirmala UI", sans-serif;
+  --font-ar: "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
+
+  /* টাইপ-স্কেল (ReaderToolbar পরিবর্তনযোগ্য) */
+  --fs-bn: 1.05rem;
+  --fs-ar: 1.6rem;
+
+  --maxw: 72ch;
+  --sidebar-w: 240px;
+  --rail-w: 220px;
+}
+
+html[data-theme="dark"] {
+  /* গাঢ় সবুজ-ধূসর (dark) */
+  --bg: #10160f;
+  --bg-elev: #18211a;
+  --ink: #d9e2d4;
+  --ink-soft: #93a48d;
+  --accent: #7fc29b;
+  --accent-soft: #1d2b23;
+  --border: #26332a;
+  --tint-ar: #18231c;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-bn);
+  font-size: var(--fs-bn);
+  line-height: 1.8;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ------------------------------------------------ গ্লোবাল শেল */
+.site-header {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; gap: 1rem;
+  padding: 0.6rem 1rem;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+}
+.site-header .brand {
+  font-weight: 700; font-size: 1.05rem; color: var(--ink);
+}
+.site-header .brand small { color: var(--ink-soft); font-weight: 400; }
+.site-header .spacer { flex: 1; }
+
+.phase-badge {
+  font-size: 0.72rem; border: 1px solid var(--accent);
+  color: var(--accent); border-radius: 999px; padding: 0.15rem 0.6rem;
+  white-space: nowrap;
+}
+
+.shell { display: flex; min-height: 100vh; }
+
+/* বাম সাইডবার: ১১৪ সূরার তালিকা */
+.sidebar {
+  display: none;
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  padding: 1rem 0.75rem;
+  position: sticky; top: 56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  font-size: 0.85rem;
+}
+@media (min-width: 1024px) { .sidebar { display: block; } }
+.sidebar .surah-link {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;
+  padding: 0.28rem 0.45rem; border-radius: 6px; color: var(--ink);
+}
+.sidebar .surah-link:hover { background: var(--bg-elev); text-decoration: none; }
+.sidebar .surah-link.active { background: var(--accent-soft); font-weight: 600; }
+.sidebar .status {
+  font-size: 0.62rem; padding: 0.05rem 0.4rem; border-radius: 999px; white-space: nowrap;
+}
+.sidebar .status.published { background: var(--accent); color: #fff; }
+.sidebar .status.ongoing { background: var(--border); color: var(--ink-soft); }
+
+/* মূল পাঠ-কলাম */
+main.reader {
+  flex: 1; min-width: 0;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 1.25rem 1rem 4rem;
+}
+
+/* ডান TOC রেল (ডেস্কটপ) */
+.toc-rail {
+  display: none;
+  width: var(--rail-w);
+  flex-shrink: 0;
+  border-left: 1px solid var(--border);
+  padding: 1rem 0.75rem;
+  position: sticky; top: 56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  font-size: 0.8rem;
+}
+@media (min-width: 1280px) { .toc-rail { display: block; } }
+.toc-rail .ay-chip, .toc-rail .ms-item {
+  display: block; padding: 0.18rem 0.4rem; border-radius: 5px; color: var(--ink-soft);
+}
+.toc-rail .ay-chip { font-weight: 600; color: var(--accent); }
+.toc-rail .ms-item:hover { background: var(--bg-elev); text-decoration: none; }
+.toc-rail .ms-item.active { background: var(--accent-soft); color: var(--ink); }
+
+/* ------------------------------------------------ পাঠ-পৃষ্ঠার অ্যানাটমি */
+.surah-header { text-align: center; margin-bottom: 1.5rem; }
+.surah-header h1 { margin: 0.2rem 0; font-size: 1.7rem; }
+.surah-header .ar-name {
+  font-family: var(--font-ar); font-size: 1.9rem; color: var(--accent); line-height: 2;
+}
+.surah-header .meta-line { color: var(--ink-soft); font-size: 0.85rem; }
+
+.breadcrumb { font-size: 0.8rem; color: var(--ink-soft); margin-bottom: 0.6rem; }
+.breadcrumb .sep { margin: 0 0.3rem; }
+
+.ruku-sticky {
+  position: sticky; top: 56px; z-index: 20;
+  background: var(--bg);
+  padding: 0.5rem 0; margin-bottom: 0.5rem;
+  border-bottom: 2px solid var(--accent);
+  font-weight: 700; font-size: 1.02rem;
+}
+.ruku-sticky small { color: var(--ink-soft); font-weight: 400; margin-inline-start: 0.5rem; }
+
+/* আয়াত-ইউনিট */
+.ayah { margin: 1.6rem 0; }
+.ayah .ayah-chip {
+  display: inline-block;
+  background: var(--accent); color: #fff;
+  border-radius: 6px 6px 0 6px;
+  font-size: 0.72rem; padding: 0.1rem 0.55rem; margin-bottom: 0.25rem;
+}
+/* আরবী ব্লকে হালকা ব্যাকগ্রাউন্ড টিন্ট — শুধু দ্বিভাষিক ধাপে (ফেজ-খে অপসারিত) */
+html.phase-bilingual .ayah .ar { background: var(--tint-ar); border-radius: 8px; }
+
+/* আরবী খণ্ড: RTL, বিচ্ছিন্ন অনুচ্ছেদ (AGENTS.md §5 সামঞ্জস্য) */
+.ar {
+  direction: rtl; text-align: right;
+  font-family: var(--font-ar);
+  font-size: var(--fs-ar);
+  line-height: 2.0;
+  padding: 0.35rem 0.6rem;
+  unicode-bidi: isolate;
+}
+.ar .qref { color: var(--ink-soft); font-size: 0.72em; }
+html.hide-ar .ar, html.hide-ar .verse-card { display: none; }
+
+.bn-trans { margin: 0.35rem 0 0; }
+.bn-trans .lbl { color: var(--accent); font-weight: 700; font-size: 0.78rem; }
+
+/* কিতাব-উদ্ধৃতি/কবিতা/দোয়া কার্ড */
+.verse-card {
+  margin: 1rem 0; padding: 0.6rem 0.9rem;
+  background: var(--bg-elev);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 6px;
+}
+.verse-card .intro { color: var(--ink-soft); font-size: 0.85rem; margin-bottom: 0.3rem; }
+
+/* মাসআলা শিরোনাম (বাঁকানো-প্রশ্ন/উত্তর স্টাইল) */
+h4.masala {
+  margin: 1.6rem 0 0.4rem;
+  color: var(--accent);
+  border-bottom: 1px dashed var(--border);
+  padding-bottom: 0.2rem;
+  font-size: 1.02rem;
+  scroll-margin-top: 90px;
+}
+p.prose-block { margin: 0.7rem 0; text-align: justify; }
+p.q-block { margin: 0.7rem 0; padding: 0.4rem 0.8rem; background: var(--bg-elev); border-radius: 6px; }
+
+/* ফুটনোট */
+sup.fnref { font-size: 0.68rem; }
+sup.fnref a { color: var(--accent); font-weight: 700; }
+.fn-list { margin-top: 2.5rem; border-top: 2px solid var(--border); padding-top: 0.6rem; font-size: 0.8rem; }
+.fn-list h3 { font-size: 0.9rem; color: var(--accent); margin: 0.4rem 0; }
+.fn-list ol { padding-inline-start: 1.2rem; }
+.fn-list li { margin-bottom: 0.45rem; }
+.fn-list li .fn-tag { color: var(--accent); font-weight: 700; }
+.fn-list li .backref { margin-inline-start: 0.3rem; font-size: 0.7rem; }
+
+/* তাহকীকী স্তর: ডিফল্ট-লুকান, "গবেষণা পাঠ" টগলে প্রকাশ */
+.fn-layer-dh { display: none; }
+html.show-dh .fn-layer-dh { display: block; }
+html.show-dh .fn-gate-note { display: none; }
+
+/* PhaseBanner */
+.phase-banner {
+  background: var(--accent-soft);
+  border: 1px dashed var(--accent);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.82rem;
+  margin-bottom: 1rem;
+}
+
+/* PrevNext */
+.prevnext {
+  display: flex; gap: 0.6rem; margin-top: 2.2rem;
+}
+.prevnext a {
+  flex: 1;
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.55rem 0.8rem; color: var(--ink);
+  font-size: 0.85rem;
+}
+.prevnext a:hover { border-color: var(--accent); text-decoration: none; }
+.prevnext .dir { color: var(--accent); font-size: 0.72rem; display: block; }
+
+/* SurahGrid */
+.grid-114 {
+  display: grid; gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  margin-top: 1rem;
+}
+.surah-card {
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 0.55rem 0.7rem; display: block; color: var(--ink);
+  background: var(--bg-elev);
+}
+.surah-card:hover { border-color: var(--accent); text-decoration: none; }
+.surah-card .num { color: var(--ink-soft); font-size: 0.7rem; }
+.surah-card .nm { font-weight: 700; }
+.surah-card .nm-ar { font-family: var(--font-ar); color: var(--accent); font-size: 1.1rem; }
+.surah-card .meta { color: var(--ink-soft); font-size: 0.72rem; }
+.surah-card .st {
+  float: right; font-size: 0.62rem; padding: 0.05rem 0.4rem; border-radius: 999px;
+}
+.surah-card .st.published { background: var(--accent); color: #fff; }
+.surah-card .st.ongoing { background: var(--border); color: var(--ink-soft); }
+.surah-card.disabled { opacity: 0.62; cursor: default; }
+
+/* রুকু-নেভিগেটর (সূরা-ওভারভিউ) */
+.unit-list { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.unit-list a {
+  border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.65rem;
+  color: var(--ink); display: block; font-size: 0.85rem;
+}
+.unit-list a:hover { border-color: var(--accent); text-decoration: none; }
+
+/* মোবাইল: সাইডবার → ড্রয়ার; TOC → বটম-শিট */
+.drawer-toggle { display: inline-block; background: none; border: 1px solid var(--border);
+  border-radius: 6px; padding: 0.25rem 0.55rem; color: var(--ink); cursor: pointer; }
+@media (max-width: 1023px) {
+  .sidebar.drawer-open {
+    display: block; position: fixed; inset: 56px auto 0 0; z-index: 40;
+    background: var(--bg); width: 280px; box-shadow: 0 0 24px rgba(0,0,0,0.25);
+  }
+}
+
+/* ReaderToolbar */
+.reader-toolbar {
+  display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center;
+  margin-bottom: 1rem;
+}
+.reader-toolbar button, .reader-toolbar label {
+  border: 1px solid var(--border); background: var(--bg-elev); color: var(--ink);
+  border-radius: 6px; padding: 0.22rem 0.55rem; font-size: 0.78rem; cursor: pointer;
+  font-family: var(--font-bn);
+}
+.reader-toolbar button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.reader-toolbar input[type="checkbox"] { accent-color: var(--accent); }
+
+/* ফন্ট-সাইজ স্টেপ */
+html[data-fs="1"] { --fs-bn: 0.95rem; --fs-ar: 1.4rem; }
+html[data-fs="2"] { --fs-bn: 1.05rem; --fs-ar: 1.6rem; }
+html[data-fs="3"] { --fs-bn: 1.18rem; --fs-ar: 1.85rem; }
+html[data-fs="4"] { --fs-bn: 1.32rem; --fs-ar: 2.1rem; }
+
+/* প্রিন্ট-স্টাইলশিট (প্ল্যান §৬) */
+@media print {
+  .site-header, .sidebar, .toc-rail, .reader-toolbar, .prevnext, .phase-banner { display: none !important; }
+  body { background: #fff; color: #111; }
+  .ar { background: #f7f7f7 !important; }
+  .fn-list { page-break-inside: avoid; }
+}
+
+/* স্ক্রল-স্পাই হাইলাইট */
+.toc-rail .active { outline: 1px solid var(--accent); }

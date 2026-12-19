@@ -1,0 +1,8 @@
+---
+// MasalaSection — মাসআলা/অনুচ্ছেদ শিরোনাম; স্থায়ী অ্যাংকর (#ms-…) (প্ল্যান §৬)
+import { esc } from "../lib/inline.mjs";
+interface Props { text: string; anchor?: string; lvl?: number; }
+const { text, anchor, lvl } = Astro.props;
+const Tag = (lvl === 3 ? "h4" : "h4") as "h4";
+---
+<Tag id={anchor} class="masala" data-ay-anchor={anchor ? true : undefined}>{esc(text)}</Tag>

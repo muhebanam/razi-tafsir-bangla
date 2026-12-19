@@ -1,0 +1,13 @@
+---
+// PrevNext — রুকু↔রুকু, সূরা↔সূরা সেতু (প্ল্যান §৫)
+interface Props { prev?: { href: string; title: string }; next?: { href: string; title: string }; }
+const { prev, next } = Astro.props;
+---
+<div class="prevnext">
+  {prev ? (
+    <a href={prev.href}><span class="dir">◄ পূর্ববর্তী</span>{prev.title}</a>
+  ) : <span class="prevnext-empty" style="flex:1" />}
+  {next ? (
+    <a href={next.href}><span class="dir">পরবর্তী ►</span>{next.title}</a>
+  ) : <span class="prevnext-empty" style="flex:1" />}
+</div>

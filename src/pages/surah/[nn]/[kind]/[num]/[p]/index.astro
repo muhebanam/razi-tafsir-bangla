@@ -1,0 +1,23 @@
+---
+// পাঠ-পৃষ্ঠা অংশ ২+ — /surah/{NN}/{kind}/{num}/{p}/ (রুকু-প্রতি পেজিনেশন, প্ল্যান §২.৬)
+import UnitPage from "../../../../../../components/UnitPage.astro";
+import { publishedSurahs, nn } from "../../../../../../lib/content.mjs";
+import { unitSequence } from "../../../../../../lib/units.mjs";
+
+export function getStaticPaths() {
+  return publishedSurahs().flatMap((s) =>
+    unitSequence(s.n)
+      .filter((seg) => seg.part > 1)
+      .map((seg) => ({
+        params: {
+          nn: nn(s.n), kind: seg.unit.kind,
+          num: String(seg.unit.num).padStart(2, "0"), p: String(seg.part),
+        },
+        props: { surah: s, seg },
+      })),
+  );
+}
+
+const { surah, seg } = Astro.props;
+---
+<UnitPage surah={surah} seg={seg} />
