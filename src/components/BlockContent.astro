@@ -5,18 +5,15 @@ import ArabicSegment from "./ArabicSegment.astro";
 import MasalaSection from "./MasalaSection.astro";
 import { inlineRender } from "../lib/inline.mjs";
 
-interface Props { blk: any; unitId: string; fnIndex: Map<string, number>; phase: string; }
-const { blk, unitId, fnIndex, phase } = Astro.props;
+interface Props { blk: any; unitId: string; fnIndex: Map<string, number>; phase: string; surahN?: number; surahName?: string; }
+const { blk, unitId, fnIndex, phase, surahN, surahName } = Astro.props;
 
 // ফেজ-খ ট্রান্সফর্ম: বিল্ড-টাইমেই ar_class=prose (দীর্ঘ আরবী গদ্য) বাদ — CSS লুকানো নয়
-if (phase === "reader" && blk.arc === "prose") {
-  // ব্লক সম্পূর্ণ বাদ (নীতিমালা: দীর্ঘ রাযী-গদ্য REMOVE)
-}
 const dropped = phase === "reader" && blk.arc === "prose";
 ---
 {!dropped && (
   <>
-    {blk.t === "ayah" && <AyahBlock blk={blk} unitId={unitId} fnIndex={fnIndex} />}
+    {blk.t === "ayah" && <AyahBlock blk={blk} unitId={unitId} fnIndex={fnIndex} surahN={surahN} surahName={surahName} />}
     {blk.t === "heading" && <MasalaSection text={blk.text} anchor={blk.anchor} lvl={blk.lvl} />}
     {blk.t === "p" && (
       <p class="prose-block" data-ar-class={blk.arc === "prose" ? "prose" : undefined}

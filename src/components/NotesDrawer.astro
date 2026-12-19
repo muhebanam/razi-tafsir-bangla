@@ -1,0 +1,230 @@
+---
+// NotesDrawer — ব্যক্তিগত নোট ও বুকমার্ক ড্রয়ার (localStorage + JSON/MD ব্যাকআপ)
+---
+<div class="modal-overlay drawer-right" id="notes-drawer" role="dialog" aria-modal="true" aria-label="ব্যক্তিগত নোট ও বুকমার্ক">
+  <div class="modal-card drawer">
+    <div class="modal-head">
+      <h3>📝 ব্যক্তিগত নোট ও বুকমার্ক</h3>
+      <button type="button" class="modal-close" data-close-modal="notes-drawer" aria-label="বন্ধ করুন">✕</button>
+    </div>
+    <div class="drawer-tabs">
+      <button type="button" class="active" data-ntab="notes">নোটসমূহ (<span id="notes-count">০</span>)</button>
+      <button type="button" data-ntab="bookmarks">বুকমার্ক (<span id="bm-count">০</span>)</button>
+    </div>
+    <div class="modal-body" id="notes-body"></div>
+    <div class="modal-foot" style="justify-content:space-between">
+      <div style="display:flex; gap:0.35rem; flex-wrap:wrap">
+        <button type="button" class="btn-secondary" id="export-md" style="padding:0.3rem 0.6rem; font-size:0.74rem">⬇ Markdown</button>
+        <button type="button" class="btn-secondary" id="export-json" style="padding:0.3rem 0.6rem; font-size:0.74rem">⬇ JSON</button>
+        <label class="btn-secondary" style="padding:0.3rem 0.6rem; font-size:0.74rem; cursor:pointer">
+          ⬆ Import
+          <input type="file" id="import-json" accept="application/json" style="display:none" />
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- আয়াত-নোট লেখার পপআপ -->
+<div class="modal-overlay" id="note-editor-modal" role="dialog" aria-modal="true" aria-label="আয়াত নোট লিখুন">
+  <div class="modal-card" style="max-width:440px">
+    <div class="modal-head">
+      <h3 id="ne-title">নোট লিখুন</h3>
+      <button type="button" class="modal-close" data-close-modal="note-editor-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <textarea class="note-textarea" id="ne-text" placeholder="আপনার ব্যক্তিগত গবেষণা বা ক্লাস নোট এখানে লিখুন..."></textarea>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-secondary" id="ne-delete" style="display:none; margin-right:auto">মুছুন</button>
+      <button type="button" class="btn-secondary" data-close-modal="note-editor-modal">বাতিল</button>
+      <button type="button" class="btn-primary" id="ne-save">সংরক্ষণ</button>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var drawer = document.getElementById("notes-drawer");
+    var bodyEl = document.getElementById("notes-body");
+    var ncEl = document.getElementById("notes-count");
+    var bcEl = document.getElementById("bm-count");
+    var edModal = document.getElementById("note-editor-modal");
+    var edTitle = document.getElementById("ne-title");
+    var edText = document.getElementById("ne-text");
+    var edSave = document.getElementById("ne-save");
+    var edDel = document.getElementById("ne-delete");
+    if (!drawer || !bodyEl) return;
+
+    var NOTES_KEY = "rk-notes";
+    var BM_KEY = "rk-bookmarks";
+    var activeTab = "notes";
+    var editingCtx = null;
+    var bnDigits = "০১২৩৪৫৬৭৮৯";
+    function toBn(n) { return String(n).replace(/\d/g, function (d) { return bnDigits[Number(d)]; }); }
+    function escHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function load(k) { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) { return []; } }
+    function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+    function render() {
+      var notes = load(NOTES_KEY);
+      var bms = load(BM_KEY);
+      ncEl.textContent = toBn(notes.length);
+      bcEl.textContent = toBn(bms.length);
+
+      drawer.querySelectorAll("[data-ntab]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-ntab") === activeTab);
+      });
+
+      if (activeTab === "notes") {
+        if (!notes.length) {
+          bodyEl.innerHTML = '<div style="text-align:center;padding:2.5rem 1rem;color:var(--ink-soft);font-size:0.84rem">এখনো কোনো নোট লেখা হয়নি।<br/>যেকোনো আয়াতের উপরের “নোট” বাটনে ক্লিক করে নোট লিখুন।</div>';
+          return;
+        }
+        bodyEl.innerHTML = notes.map(function (n) {
+          return '<div class="note-card">' +
+            '<div class="note-card-head"><span>' + escHtml(n.label) + '</span>' +
+            '<span class="note-card-actions">' +
+            '<button type="button" data-edit-note="' + escHtml(n.id) + '" title="সম্পাদনা">✏️</button>' +
+            '<a href="' + escHtml(n.url) + '" title="আয়াতে যান" data-close-modal="notes-drawer">↗</a>' +
+            '<button type="button" data-del-note="' + escHtml(n.id) + '" title="মুছুন">🗑️</button>' +
+            '</span></div>' +
+            '<div style="white-space:pre-wrap;line-height:1.65">' + escHtml(n.text) + '</div>' +
+            '</div>';
+        }).join("");
+        bodyEl.querySelectorAll("[data-edit-note]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-edit-note");
+            var item = load(NOTES_KEY).find(function (x) { return x.id === id; });
+            if (item) window.openNoteEditor(item);
+          });
+        });
+        bodyEl.querySelectorAll("[data-del-note]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-del-note");
+            save(NOTES_KEY, load(NOTES_KEY).filter(function (x) { return x.id !== id; }));
+            render();
+            if (window.syncAyahActionButtons) window.syncAyahActionButtons();
+          });
+        });
+      } else {
+        if (!bms.length) {
+          bodyEl.innerHTML = '<div style="text-align:center;padding:2.5rem 1rem;color:var(--ink-soft);font-size:0.84rem">কোনো বুকমার্ক সংরক্ষিত নেই।<br/>যেকোনো আয়াতের “বুকমার্ক” বাটনে ক্লিক করে সংরক্ষণ করুন।</div>';
+          return;
+        }
+        bodyEl.innerHTML = bms.map(function (b) {
+          return '<div class="note-card">' +
+            '<div class="note-card-head"><a href="' + escHtml(b.url) + '" data-close-modal="notes-drawer" style="color:var(--accent)">🔖 ' + escHtml(b.label) + '</a>' +
+            '<span class="note-card-actions">' +
+            '<button type="button" data-del-bm="' + escHtml(b.id) + '" title="মুছুন">🗑️</button>' +
+            '</span></div>' +
+            (b.snippet ? '<div style="font-size:0.78rem;color:var(--ink-soft)">' + escHtml(b.snippet) + '</div>' : "") +
+            '</div>';
+        }).join("");
+        bodyEl.querySelectorAll("[data-del-bm]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-del-bm");
+            save(BM_KEY, load(BM_KEY).filter(function (x) { return x.id !== id; }));
+            render();
+            if (window.syncAyahActionButtons) window.syncAyahActionButtons();
+          });
+        });
+      }
+      bodyEl.querySelectorAll('[data-close-modal="notes-drawer"]').forEach(function (a) {
+        a.addEventListener("click", function () { drawer.classList.remove("open"); });
+      });
+    }
+
+    drawer.querySelectorAll("[data-ntab]").forEach(function (b) {
+      b.addEventListener("click", function () { activeTab = b.getAttribute("data-ntab"); render(); });
+    });
+
+    window.openNotesDrawer = function () { render(); drawer.classList.add("open"); };
+    window.getRaziNotes = function () { return load(NOTES_KEY); };
+    window.getRaziBookmarks = function () { return load(BM_KEY); };
+    window.toggleRaziBookmark = function (ctx) {
+      var list = load(BM_KEY);
+      var idx = list.findIndex(function (x) { return x.id === ctx.id; });
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        save(BM_KEY, list);
+        if (window.showToast) window.showToast("বুকমার্ক সরানো হয়েছে");
+      } else {
+        list.unshift({ id: ctx.id, label: ctx.label, url: ctx.url, snippet: ctx.snippet || "", ts: Date.now() });
+        save(BM_KEY, list);
+        if (window.showToast) window.showToast("বুকমার্ক সংরক্ষিত হয়েছে");
+      }
+      if (window.syncAyahActionButtons) window.syncAyahActionButtons();
+    };
+    window.openNoteEditor = function (ctx) {
+      editingCtx = ctx;
+      var existing = load(NOTES_KEY).find(function (x) { return x.id === ctx.id; });
+      edTitle.textContent = "নোট: " + ctx.label;
+      edText.value = existing ? existing.text : (ctx.text || "");
+      edDel.style.display = existing ? "inline-flex" : "none";
+      edModal.classList.add("open");
+      setTimeout(function () { edText.focus(); }, 30);
+    };
+
+    edSave.addEventListener("click", function () {
+      if (!editingCtx) return;
+      var text = edText.value.trim();
+      var list = load(NOTES_KEY).filter(function (x) { return x.id !== editingCtx.id; });
+      if (text) list.unshift({ id: editingCtx.id, label: editingCtx.label, url: editingCtx.url, text: text, ts: Date.now() });
+      save(NOTES_KEY, list);
+      edModal.classList.remove("open");
+      if (drawer.classList.contains("open")) render();
+      if (window.syncAyahActionButtons) window.syncAyahActionButtons();
+      if (window.showToast) window.showToast(text ? "নোট সংরক্ষিত হয়েছে" : "নোট মুছে ফেলা হয়েছে");
+    });
+    edDel.addEventListener("click", function () {
+      if (!editingCtx) return;
+      save(NOTES_KEY, load(NOTES_KEY).filter(function (x) { return x.id !== editingCtx.id; }));
+      edModal.classList.remove("open");
+      if (drawer.classList.contains("open")) render();
+      if (window.syncAyahActionButtons) window.syncAyahActionButtons();
+      if (window.showToast) window.showToast("নোট মুছে ফেলা হয়েছে");
+    });
+
+    function download(name, content, mime) {
+      var blob = new Blob([content], { type: mime });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
+    }
+
+    document.getElementById("export-json").addEventListener("click", function () {
+      download("razi-notes-backup.json", JSON.stringify({ notes: load(NOTES_KEY), bookmarks: load(BM_KEY) }, null, 2), "application/json");
+    });
+    document.getElementById("export-md").addEventListener("click", function () {
+      var notes = load(NOTES_KEY);
+      var md = "# তাফসীরে কাবীর — আমার ব্যক্তিগত নোটসমূহ\n\n";
+      notes.forEach(function (n) { md += "## " + n.label + "\n" + n.text + "\n\n"; });
+      download("razi-notes.md", md, "text/markdown");
+    });
+    document.getElementById("import-json").addEventListener("change", function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var data = JSON.parse(reader.result);
+          if (Array.isArray(data.notes)) save(NOTES_KEY, data.notes);
+          if (Array.isArray(data.bookmarks)) save(BM_KEY, data.bookmarks);
+          render();
+          if (window.syncAyahActionButtons) window.syncAyahActionButtons();
+          if (window.showToast) window.showToast("ব্যাকআপ পুনরুদ্ধার সম্পন্ন হয়েছে");
+        } catch (err) {
+          if (window.showToast) window.showToast("সঠিক JSON ব্যাকআপ ফাইল নির্বাচন করুন");
+        }
+      };
+      reader.readAsText(file);
+    });
+  })();
+</script>

@@ -1,11 +1,23 @@
 ---
-// Reader.astro — গ্লোবাল লেয়াউট: হেডার, বাম-সাইডবার, মূল-কলাম (প্ল্যান §৪)
+// Reader.astro — গ্লোবাল লেয়াউট: হেডার, বাম-সাইডবার, মূল-কলাম, মডাল ও মোবাইল নেভ
 import "../styles/global.css";
 import Sidebar from "../components/Sidebar.astro";
-import { indexCards, nn } from "../lib/content.mjs";
+import SearchModal from "../components/SearchModal.astro";
+import SettingsModal from "../components/SettingsModal.astro";
+import NotesDrawer from "../components/NotesDrawer.astro";
+import CiteModal from "../components/CiteModal.astro";
+import InfoModal from "../components/InfoModal.astro";
+import BottomNav from "../components/BottomNav.astro";
+import { indexCards } from "../lib/content.mjs";
 
-interface Props { title: string; current?: number; }
-const { title, current } = Astro.props;
+interface Props {
+  title: string;
+  current?: number;
+  prev?: { href: string; title: string };
+  next?: { href: string; title: string };
+  lastReadLabel?: string;
+}
+const { title, current, prev, next, lastReadLabel } = Astro.props;
 const PHASE = (import.meta.env.PHASE ?? "bilingual");
 const surahs = indexCards();
 ---
@@ -16,49 +28,261 @@ const surahs = indexCards();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} — তাফসীরে কাবীর</title>
     <meta name="description" content="ইমাম ফখরুদ্দীন আর-রাযীর তাফসীরে কাবীর (মাফাতীহুল গায়ব) বাংলা অনুবাদ — পাঠ-সংস্করণ" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0f5132" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Noto+Naskh+Arabic&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" />
     <script is:inline>
-      // থিম ফ্ল্যাশ-প্রতিরোধ
+      // থিম ও টাইপোগ্রাফি ফ্ল্যাশ-প্রতিরোধ
       try {
+        var r = document.documentElement;
         var t = localStorage.getItem("rk-theme");
-        if (t) document.documentElement.setAttribute("data-theme", t);
-        if (localStorage.getItem("rk-ar") === "hide") document.documentElement.classList.add("hide-ar");
-        if (localStorage.getItem("rk-dh") === "on") document.documentElement.classList.add("show-dh");
+        if (t) r.setAttribute("data-theme", t);
+        var qc = localStorage.getItem("rk-qcolor");
+        if (qc) r.setAttribute("data-qcolor", qc);
+        if (localStorage.getItem("rk-ar") === "hide") r.classList.add("hide-ar");
+        if (localStorage.getItem("rk-dh") === "on") r.classList.add("show-dh");
         var fs = localStorage.getItem("rk-fs");
-        if (fs) document.documentElement.setAttribute("data-fs", fs);
+        if (fs) r.setAttribute("data-fs", fs);
+        var arFs = localStorage.getItem("rk-ar-fs");
+        if (arFs) r.style.setProperty("--fs-ar", arFs + "px");
+        var bnFs = localStorage.getItem("rk-bn-fs");
+        if (bnFs) r.style.setProperty("--fs-bn", bnFs + "px");
+        var arLh = localStorage.getItem("rk-ar-lh");
+        if (arLh) r.style.setProperty("--lh-ar", arLh);
       } catch (e) {}
     </script>
   </head>
   <body>
+    <div id="read-progress" aria-hidden="true"></div>
+
     <header class="site-header">
-      <button class="drawer-toggle" id="drawer-btn" aria-label="সূরা-তালিকা" style="display:inline-block">☰</button>
-      <a class="brand" href="/">তাফসীরে কাবীর <small>— মাফাতীহুল গায়ব</small></a>
-      <span class="spacer" />
+      <button type="button" class="hdr-btn" id="drawer-btn" aria-label="সূরা-তালিকা" title="সূরা তালিকা">☰</button>
+      <a class="brand" href="/">
+        <span class="brand-icon" aria-hidden="true">📖</span>
+        <span>তাফসীরে কাবীর <small>— মাফাতীহুল গায়ব</small></span>
+      </a>
+      <span class="spacer"></span>
       {PHASE === "bilingual" && <span class="phase-badge">দ্বিভাষিক পর্যায়</span>}
-      <button class="drawer-toggle" id="theme-btn">দিন/রাত</button>
+
+      <button type="button" class="hdr-btn" id="hdr-search-btn" title="সার্চ (Ctrl+K বা /)">
+        <span>🔍</span>
+        <span class="btn-lbl">সার্চ</span>
+        <span class="kbd-hint">Ctrl+K</span>
+      </button>
+      <button type="button" class="hdr-btn hdr-hide-xs" id="hdr-notes-btn" title="নোট ও বুকমার্ক">
+        <span>📝</span>
+        <span class="btn-lbl">নোট</span>
+      </button>
+      <button type="button" class="hdr-btn hdr-hide-xs" id="hdr-info-btn" title="গ্রন্থ পরিচিতি ও মানহাজ">
+        <span>ℹ️</span>
+      </button>
+      <button type="button" class="hdr-btn" id="theme-btn" title="থিম পরিবর্তন (Light / Sepia / Dark)">
+        <span id="theme-ico">☀️</span>
+      </button>
+      <button type="button" class="hdr-btn" id="hdr-settings-btn" title="পাঠ ও টাইপোগ্রাফি সেটিংস">
+        <span>Aa</span>
+      </button>
     </header>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
     <div class="shell">
       <Sidebar surahs={surahs} current={current} />
-      <main class="reader">
+      <main class="reader" data-last-read={lastReadLabel || ""}>
         <slot />
       </main>
       <slot name="rail" />
     </div>
+
+    <button type="button" id="scroll-top" aria-label="উপরে যান" title="উপরে ফিরে যান">↑</button>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <BottomNav prev={prev} next={next} current={current} />
+    <SearchModal />
+    <SettingsModal />
+    <NotesDrawer />
+    <CiteModal />
+    <InfoModal />
+
     <script is:inline>
       (function () {
-        var btn = document.getElementById("drawer-btn");
-        if (btn) btn.addEventListener("click", function () {
-          document.getElementById("sidebar").classList.toggle("drawer-open");
-        });
+        var root = document.documentElement;
+        var sidebar = document.getElementById("sidebar");
+        var backdrop = document.getElementById("sidebar-backdrop");
+
+        function toggleDrawer(open) {
+          if (!sidebar || !backdrop) return;
+          var next = typeof open === "boolean" ? open : !sidebar.classList.contains("drawer-open");
+          sidebar.classList.toggle("drawer-open", next);
+          backdrop.classList.toggle("open", next);
+        }
+        var dBtn = document.getElementById("drawer-btn");
+        if (dBtn) dBtn.addEventListener("click", function () { toggleDrawer(); });
+        var cBtn = document.getElementById("sidebar-close-btn");
+        if (cBtn) cBtn.addEventListener("click", function () { toggleDrawer(false); });
+        if (backdrop) backdrop.addEventListener("click", function () { toggleDrawer(false); });
+
+        // থিম সাইকেল: light -> sepia -> dark -> light
+        var themeIco = document.getElementById("theme-ico");
+        function updateThemeIcon() {
+          var t = root.getAttribute("data-theme") || "light";
+          if (themeIco) themeIco.textContent = t === "dark" ? "🌙" : t === "sepia" ? "📜" : "☀️";
+        }
+        window.updateThemeIcon = updateThemeIcon;
+        updateThemeIcon();
+
         var tb = document.getElementById("theme-btn");
         if (tb) tb.addEventListener("click", function () {
-          var root = document.documentElement;
-          var t = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-          root.setAttribute("data-theme", t);
-          try { localStorage.setItem("rk-theme", t); } catch (e) {}
+          var cur = root.getAttribute("data-theme") || "light";
+          var nxt = cur === "light" ? "sepia" : cur === "sepia" ? "dark" : "light";
+          root.setAttribute("data-theme", nxt);
+          try { localStorage.setItem("rk-theme", nxt); } catch (e) {}
+          updateThemeIcon();
+          window.showToast(nxt === "dark" ? "থিম: Academic Dark" : nxt === "sepia" ? "থিম: Warm Sepia" : "থিম: Paper Light");
         });
+
+        // টোস্ট
+        var toastEl = document.getElementById("toast");
+        var toastTimer;
+        window.showToast = function (msg) {
+          if (!toastEl) return;
+          toastEl.textContent = msg;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+        };
+
+        // হেডার বাটনসমূহ
+        var hs = document.getElementById("hdr-search-btn");
+        if (hs) hs.addEventListener("click", function () { window.openSearchModal && window.openSearchModal(); });
+        var hn = document.getElementById("hdr-notes-btn");
+        if (hn) hn.addEventListener("click", function () { window.openNotesDrawer && window.openNotesDrawer(); });
+        var hi = document.getElementById("hdr-info-btn");
+        if (hi) hi.addEventListener("click", function () {
+          var m = document.getElementById("info-modal");
+          if (m) m.classList.add("open");
+        });
+        var hset = document.getElementById("hdr-settings-btn");
+        if (hset) hset.addEventListener("click", function () { window.openSettingsModal && window.openSettingsModal(); });
+
+        // মডাল ক্লোজ ও ব্যাকড্রপ ক্লিক
+        document.querySelectorAll("[data-close-modal]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-close-modal");
+            var m = document.getElementById(id);
+            if (m) m.classList.remove("open");
+          });
+        });
+        document.querySelectorAll(".modal-overlay").forEach(function (ov) {
+          ov.addEventListener("click", function (e) {
+            if (e.target === ov) ov.classList.remove("open");
+          });
+        });
+
+        // কীবোর্ড শর্টকাট: Ctrl+K, '/', ESC
+        document.addEventListener("keydown", function (e) {
+          var tag = (e.target && e.target.tagName) || "";
+          var inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            window.openSearchModal && window.openSearchModal();
+          } else if (e.key === "/" && !inField) {
+            e.preventDefault();
+            window.openSearchModal && window.openSearchModal();
+          } else if (e.key === "Escape") {
+            document.querySelectorAll(".modal-overlay.open").forEach(function (m) { m.classList.remove("open"); });
+            toggleDrawer(false);
+          }
+        });
+
+        // রিডিং প্রগ্রেস বার ও ব্যাক-টু-টপ বাটন
+        var prog = document.getElementById("read-progress");
+        var topBtn = document.getElementById("scroll-top");
+        window.addEventListener("scroll", function () {
+          var st = window.scrollY || document.documentElement.scrollTop;
+          var sh = document.documentElement.scrollHeight - window.innerHeight;
+          var pct = sh > 0 ? Math.min(100, Math.max(0, (st / sh) * 100)) : 0;
+          if (prog) prog.style.width = pct + "%";
+          if (topBtn) topBtn.classList.toggle("visible", st > 360);
+        }, { passive: true });
+        if (topBtn) topBtn.addEventListener("click", function () {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        // সর্বশেষ পঠিত অবস্থান সংরক্ষণ
+        var mainEl = document.querySelector("main.reader");
+        var lrLabel = mainEl && mainEl.getAttribute("data-last-read");
+        if (lrLabel) {
+          try {
+            localStorage.setItem("rk-last-read", JSON.stringify({
+              label: lrLabel,
+              url: window.location.pathname,
+              ts: Date.now()
+            }));
+          } catch (e) {}
+        }
+
+        // আয়াত অ্যাকশন বাটনসমূহ (বুকমার্ক, নোট, উদ্ধৃতি) — হালকা HTML রাখতে ক্লায়েন্ট-সাইডে যুক্ত
+        var bnDigits = "০১২৩৪৫৬৭৮৯";
+        function toBnStr(s) { return String(s).replace(/\d/g, function (d) { return bnDigits[Number(d)]; }); }
+        var pagePath = window.location.pathname;
+        var surahMatch = pagePath.match(/\/surah\/(\d+)\//);
+        var surahNum = surahMatch ? Number(surahMatch[1]) : 0;
+        var unitShort = (lrLabel || document.title).split(" — ")[0];
+
+        document.querySelectorAll('.ayah[id^="ay-"]').forEach(function (el) {
+          var head = el.querySelector(".ayah-head");
+          if (!head || head.querySelector(".ayah-actions")) return;
+          var ayNum = el.id.slice(3);
+          var id = "s" + surahNum + "-ay-" + ayNum + "-" + pagePath;
+          var label = surahNum ? (unitShort + " (" + toBnStr(surahNum) + ":" + toBnStr(ayNum) + ")") : ("আয়াত " + toBnStr(ayNum));
+          var anchor = "#" + el.id;
+          var relUrl = pagePath + anchor;
+          var fullUrl = window.location.origin + relUrl;
+          var bnEl = el.querySelector(".bn-trans");
+          var snippet = bnEl ? bnEl.textContent.replace(/^অনুবাদ:\s*/, "").trim().slice(0, 120) : "";
+
+          var wrap = document.createElement("div");
+          wrap.className = "ayah-actions";
+          wrap.innerHTML =
+            '<button type="button" class="ayah-act-btn" data-act="bookmark" title="বুকমার্ক করুন">🔖</button>' +
+            '<button type="button" class="ayah-act-btn" data-act="note" title="ব্যক্তিগত নোট লিখুন">📝</button>' +
+            '<button type="button" class="ayah-act-btn" data-act="cite" title="উদ্ধৃতি ও লিংক কপি">❝</button>';
+
+          var bmBtn = wrap.querySelector('[data-act="bookmark"]');
+          var noteBtn = wrap.querySelector('[data-act="note"]');
+          var citeBtn = wrap.querySelector('[data-act="cite"]');
+          bmBtn.setAttribute("data-ayah-id", id);
+          noteBtn.setAttribute("data-ayah-id", id);
+
+          bmBtn.addEventListener("click", function () {
+            window.toggleRaziBookmark && window.toggleRaziBookmark({ id: id, label: label, url: relUrl, snippet: snippet });
+          });
+          noteBtn.addEventListener("click", function () {
+            window.openNoteEditor && window.openNoteEditor({ id: id, label: label, url: relUrl });
+          });
+          citeBtn.addEventListener("click", function () {
+            window.openCiteModal && window.openCiteModal({ label: label, url: fullUrl });
+          });
+          head.appendChild(wrap);
+        });
+
+        function syncAyahActionButtons() {
+          var bms = (window.getRaziBookmarks ? window.getRaziBookmarks() : []);
+          var notes = (window.getRaziNotes ? window.getRaziNotes() : []);
+          var bmSet = new Set(bms.map(function (x) { return x.id; }));
+          var noteSet = new Set(notes.map(function (x) { return x.id; }));
+          document.querySelectorAll('.ayah-act-btn[data-act="bookmark"]').forEach(function (b) {
+            b.classList.toggle("saved", bmSet.has(b.getAttribute("data-ayah-id")));
+          });
+          document.querySelectorAll('.ayah-act-btn[data-act="note"]').forEach(function (b) {
+            b.classList.toggle("saved", noteSet.has(b.getAttribute("data-ayah-id")));
+          });
+        }
+        window.syncAyahActionButtons = syncAyahActionButtons;
+        syncAyahActionButtons();
       })();
     </script>
   </body>

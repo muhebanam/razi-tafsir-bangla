@@ -5,7 +5,7 @@ interface Props { toc: any[]; title: string; }
 const { toc, title } = Astro.props;
 ---
 <nav class="toc-rail" aria-label="পাঠ-সূচি">
-  <div style="font-weight:700; margin-bottom:0.4rem">{esc(title)}</div>
+  <div class="toc-title">{esc(title)}</div>
   {toc.map((t) => t.t === "ay"
     ? <a class="ay-chip" href={`#ay-${t.n}`}>আয়াত {bnNum(t.n)}</a>
     : <a class="ms-item" href={`#${t.anchor}`}>{esc(t.text).slice(0, 64)}</a>)}
@@ -14,19 +14,37 @@ const { toc, title } = Astro.props;
 <script is:inline>
   (function () {
     var rail = document.querySelector(".toc-rail");
-    if (!rail || !("IntersectionObserver" in window)) return;
-    var targets = document.querySelectorAll("[id]");
+    var jumper = document.querySelector(".ayah-jumper");
+    if ((!rail && !jumper) || !("IntersectionObserver" in window)) return;
     var links = {};
-    rail.querySelectorAll("a").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+    if (rail) {
+      rail.querySelectorAll("a").forEach(function (a) {
+        var href = a.getAttribute("href");
+        if (href && href.startsWith("#")) links[href.slice(1)] = a;
+      });
+    }
+    var targets = document.querySelectorAll("[id]");
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (e.isIntersecting) {
-          Object.values(links).forEach(function (a) { a.classList.remove("active"); });
-          var a = links[e.target.id];
-          if (a) { a.classList.add("active"); }
+          var id = e.target.id;
+          if (links[id]) {
+            Object.values(links).forEach(function (a) { a.classList.remove("active"); });
+            links[id].classList.add("active");
+          }
+          if (jumper && id.startsWith("ay-")) {
+            var n = id.slice(3);
+            jumper.querySelectorAll("a").forEach(function (a) {
+              var on = a.getAttribute("data-aj") === n;
+              a.classList.toggle("active", on);
+              if (on) a.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+            });
+          }
         }
       });
-    }, { rootMargin: "-70px 0px -70% 0px" });
-    targets.forEach(function (t) { if (links[t.id]) io.observe(t); });
+    }, { rootMargin: "-80px 0px -70% 0px" });
+    targets.forEach(function (t) {
+      if (links[t.id] || (jumper && t.id.startsWith("ay-"))) io.observe(t);
+    });
   })();
 </script>

@@ -1,16 +1,67 @@
 ---
-// Sidebar — বাম সাইডবার: ১১৪ সূরার তালিকা + স্ট্যাটাস ব্যাজ (প্ল্যান §৪)
+// Sidebar — বাম সাইডবার: ১১৪ সূরার তালিকা + সার্চ ও ফিল্টার (প্ল্যান §৪)
 import { esc } from "../lib/inline.mjs";
 interface Props { surahs: any[]; current?: number; }
 const { surahs, current } = Astro.props;
 ---
 <nav class="sidebar" id="sidebar" aria-label="সূরা-তালিকা">
-  {surahs.map((s) => (
-    <a class={`surah-link ${s.n === current ? "active" : ""} ${s.status === "ongoing" ? "disabled" : ""}`}
-       href={s.status === "published" ? `/surah/${String(s.n).padStart(2, "0")}/` : undefined}
-       aria-disabled={s.status === "ongoing" ? "true" : undefined}>
-      <span>{s.n}. {esc(s.name_bn)}</span>
-      <span class={`status ${s.status}`}>{s.status === "published" ? "প্রকাশিত" : "চলমান"}</span>
-    </a>
-  ))}
+  <div class="sidebar-head">
+    <div class="sidebar-head-row">
+      <span class="sidebar-title">সূরা সূচিপত্র (১১৪)</span>
+      <button type="button" class="sidebar-close" id="sidebar-close-btn" aria-label="বন্ধ করুন">✕</button>
+    </div>
+    <input
+      type="search"
+      class="sidebar-search"
+      id="sidebar-search"
+      placeholder="সূরার নাম বা নম্বর..."
+      autocomplete="off"
+    />
+    <div class="sidebar-filters">
+      <button type="button" class="active" data-sb-filter="all">সব</button>
+      <button type="button" data-sb-filter="published">প্রকাশিত</button>
+    </div>
+  </div>
+  <div class="sidebar-list" id="sidebar-list">
+    {surahs.map((s) => (
+      <a
+        class={`surah-link ${s.n === current ? "active" : ""} ${s.status === "ongoing" ? "disabled" : ""}`}
+        href={s.status === "published" ? `/surah/${String(s.n).padStart(2, "0")}/` : undefined}
+        aria-disabled={s.status === "ongoing" ? "true" : undefined}
+        data-status={s.status}
+        data-search={`${s.n} ${s.name_bn} ${s.name_ar || ""}`.toLowerCase()}
+      >
+        <span>{s.n}. {esc(s.name_bn)}</span>
+        <span class={`status ${s.status}`}>{s.status === "published" ? "প্রকাশিত" : "চলমান"}</span>
+      </a>
+    ))}
+  </div>
 </nav>
+
+<script is:inline>
+  (function () {
+    var input = document.getElementById("sidebar-search");
+    var list = document.getElementById("sidebar-list");
+    var filterBtns = document.querySelectorAll("[data-sb-filter]");
+    if (!input || !list) return;
+    var mode = "all";
+    function apply() {
+      var q = input.value.trim().toLowerCase();
+      list.querySelectorAll(".surah-link").forEach(function (el) {
+        var st = el.getAttribute("data-status");
+        var hay = el.getAttribute("data-search") || "";
+        var okStatus = mode === "all" || st === mode;
+        var okQuery = !q || hay.indexOf(q) !== -1;
+        el.style.display = okStatus && okQuery ? "flex" : "none";
+      });
+    }
+    input.addEventListener("input", apply);
+    filterBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        mode = btn.getAttribute("data-sb-filter");
+        filterBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+        apply();
+      });
+    });
+  })();
+</script>

@@ -1,0 +1,10 @@
+{
+  "name": "তাফসীরে কাবীর (মাফাতীহুল গায়ব)",
+  "short_name": "তাফসীরে কাবীর",
+  "description": "ইমাম ফখরুদ্দীন আর-রাযী (রহ.) প্রণীত তাফসীরে কাবীর বাংলা পাঠ-সংস্করণ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#0f5132",
+  "lang": "bn"
+}

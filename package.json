@@ -5,9 +5,10 @@
   "private": true,
   "scripts": {
     "ingest": "python tools/web_content_ingest.py",
+    "search:index": "node scripts/build-search-index.mjs",
     "dev": "astro dev",
-    "build": "astro build",
-    "build:reader": "cross-env PHASE=reader astro build",
+    "build": "node scripts/build-search-index.mjs && astro build",
+    "build:reader": "node scripts/build-search-index.mjs && cross-env PHASE=reader astro build",
     "preview": "astro preview",
     "validate": "node scripts/validate.mjs"
   },

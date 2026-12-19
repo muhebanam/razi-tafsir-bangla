@@ -1,8 +1,8 @@
 // units.mjs — রুকু/অধ্যায় সিকোয়েন্স ও অংশ-বিভাজন (ফেজ-নিরপেক্ষ)
 import { surahUnits, nn } from "./content.mjs";
 
-// ~470KB HTML ≈ ~130K অক্ষর (বাংলা/আরবী বাইট-ওভারহেডসহ) — ≤ 500KB গেটের নিচে
-export const PART_CHAR_BUDGET = 130_000;
+// ~440KB HTML ≈ ~120K অক্ষর (বাংলা/আরবী বাইট-ওভারহেড ও মডাল/স্ক্রিপ্টসহ) — ≤ 500KB গেটের নিচে
+export const PART_CHAR_BUDGET = 120_000;
 
 export function blockChars(b) {
   return (b.text?.length ?? 0) + (b.ar?.length ?? 0) + (b.bn?.length ?? 0) + (b.intro?.length ?? 0);

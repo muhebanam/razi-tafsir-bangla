@@ -1,0 +1,45 @@
+---
+// BottomNav — মোবাইলের জন্য নিচের ফিক্সড নেভিগেশন বার
+interface Props {
+  prev?: { href: string; title: string };
+  next?: { href: string; title: string };
+  current?: number;
+}
+const { prev, next, current } = Astro.props;
+---
+<nav class="bottom-nav" aria-label="মোবাইল নেভিগেশন">
+  <a href="/" class={!current ? "active" : ""}>
+    <span class="bn-ico">🏠</span>
+    <span>সূচিপত্র</span>
+  </a>
+  <button type="button" onclick="window.openSearchModal && window.openSearchModal()">
+    <span class="bn-ico">🔍</span>
+    <span>সার্চ</span>
+  </button>
+  <button type="button" onclick="window.openNotesDrawer && window.openNotesDrawer()">
+    <span class="bn-ico">📝</span>
+    <span>নোটস</span>
+  </button>
+  {prev ? (
+    <a href={prev.href}>
+      <span class="bn-ico">◀</span>
+      <span>পূর্ববর্তী</span>
+    </a>
+  ) : (
+    <button type="button" onclick="window.openSettingsModal && window.openSettingsModal()">
+      <span class="bn-ico">⚙️</span>
+      <span>সেটিংস</span>
+    </button>
+  )}
+  {next ? (
+    <a href={next.href}>
+      <span class="bn-ico">▶</span>
+      <span>পরবর্তী</span>
+    </a>
+  ) : (
+    <button type="button" onclick="window.openSettingsModal && window.openSettingsModal()">
+      <span class="bn-ico">⚙️</span>
+      <span>সেটিংস</span>
+    </button>
+  )}
+</nav>

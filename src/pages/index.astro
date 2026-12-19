@@ -1,5 +1,5 @@
 ---
-// index.astro — ১১৪ সূরার গ্রিড (সূচিপত্র) (প্ল্যান §৬)
+// index.astro — ১১৪ সূরার গ্রিড (সূচিপত্র) + Continue Reading + দ্রুত শর্টকাট
 import Reader from "../layouts/Reader.astro";
 import SurahGrid from "../components/SurahGrid.astro";
 import { indexCards } from "../lib/content.mjs";
@@ -13,6 +13,40 @@ const published = surahs.filter((s) => s.status === "published").length;
     <p class="meta-line">
       ইমাম ফখরুদ্দীন আর-রাযী (রহ.) [৫৪৪–৬০৬ হি.] প্রণীত বাংলা অনুবাদ · এখন প্রকাশিত {published}টি সূরা · মোট ১১৪ সূরা
     </p>
+    <div class="hero-actions">
+      <button type="button" class="hero-pill-btn primary" onclick="window.openSearchModal && window.openSearchModal()">
+        🔍 আয়াত ও শব্দ খুঁজুন (Ctrl+K)
+      </button>
+      <button type="button" class="hero-pill-btn" onclick="window.openNotesDrawer && window.openNotesDrawer()">
+        📝 আমার নোট ও বুকমার্ক
+      </button>
+      <button type="button" class="hero-pill-btn" onclick="document.getElementById('info-modal').classList.add('open')">
+        ℹ️ গ্রন্থ পরিচিতি ও মানহাজ
+      </button>
+    </div>
   </section>
+
+  <div class="continue-card" id="continue-card">
+    <div>
+      <span class="lbl">📖 পড়া চালিয়ে যান</span>
+      <div class="title" id="continue-label"></div>
+    </div>
+    <a href="/" id="continue-link">পাঠে ফিরুন →</a>
+  </div>
+
   <SurahGrid surahs={surahs} />
+
+  <script is:inline>
+    (function () {
+      try {
+        var raw = localStorage.getItem("rk-last-read");
+        if (!raw) return;
+        var data = JSON.parse(raw);
+        if (!data || !data.url || !data.label) return;
+        document.getElementById("continue-label").textContent = data.label;
+        document.getElementById("continue-link").setAttribute("href", data.url);
+        document.getElementById("continue-card").classList.add("visible");
+      } catch (e) {}
+    })();
+  </script>
 </Reader>

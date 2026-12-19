@@ -1,15 +1,15 @@
 ---
-// AyahBlock — আরবী RTL + অনুবাদ জোড়া; data-ar-class বহন করে (প্ল্যান §৫)
+// AyahBlock — আরবী RTL + অনুবাদ জোড়া (অ্যাকশন বাটন ক্লায়েন্ট-সাইডে ইনজেক্ট হয়, পেজ-সাইজ হালকা রাখতে)
 import ArabicSegment from "./ArabicSegment.astro";
 import { inlineRender, bnNum } from "../lib/inline.mjs";
 
-interface Props { blk: any; unitId: string; fnIndex: Map<string, number>; }
+interface Props { blk: any; unitId: string; fnIndex: Map<string, number>; surahN?: number; surahName?: string; }
 const { blk, unitId, fnIndex } = Astro.props;
 const n = blk.n ?? null;
 const id = n ? `ay-${n}` : undefined;
 ---
 <div class="ayah" id={id} data-ar-class="ayah">
-  {n && <span class="ayah-chip">আয়াত {bnNum(n)}</span>}
+  {n && <div class="ayah-head"><span class="ayah-chip">আয়াত {bnNum(n)}</span></div>}
   <ArabicSegment ar={blk.ar} cls="ayah" ref={blk.ref} />
   {blk.bn && <p class="bn-trans"><span class="lbl">অনুবাদ:</span> <span set:html={inlineRender(blk.bn, unitId, fnIndex)} /></p>}
 </div>

@@ -1,9 +1,10 @@
 ---
-// UnitPage — পাঠ-পৃষ্ঠার পূর্ণ রেন্ডার (রুকু/অধ্যায়, অংশ-সচেতন) — দুই রুট-ফাইলের শেয়ার্ড বডি
+// UnitPage — পাঠ-পৃষ্ঠার পূর্ণ রেন্ডার (রুকু/অধ্যায়, অংশ-সচেতন)
 import Reader from "../layouts/Reader.astro";
 import Breadcrumb from "./Breadcrumb.astro";
 import PhaseBanner from "./PhaseBanner.astro";
 import ReaderToolbar from "./ReaderToolbar.astro";
+import AyahJumper from "./AyahJumper.astro";
 import BlockContent from "./BlockContent.astro";
 import FootnotePanel from "./FootnotePanel.astro";
 import TocRail from "./TocRail.astro";
@@ -20,6 +21,7 @@ const pToc = (unit.toc ?? []).filter((t) => {
   if (t.t === "ay") return pBlocks.some((b) => b.t === "ayah" && b.n === t.n);
   return pBlocks.some((b) => b.anchor === t.anchor);
 });
+const ayahNums = pBlocks.filter((b) => b.t === "ayah" && b.n).map((b) => b.n);
 const refsInPart = new Set();
 for (const b of pBlocks) for (const f of ["text", "bn", "intro"]) {
   if (!b[f]) continue;
@@ -45,28 +47,46 @@ const neighbor = (off) => {
   return { href: partUrl(other.n, target), title: `সূরা ${other.name_bn} — ${target.unit.title}` };
 };
 
+const prevLink = neighbor(-1);
+const nextLink = neighbor(1);
 const unitLabel = unit.kind === "ruku" ? `রুকু ${bnNum(unit.num)}` : `অধ্যায়/পরিশিষ্ট ${bnNum(unit.num)}`;
 const ayahRange = unit.ayah_from ? ` (আয়াত ${bnNum(unit.ayah_from)}–${bnNum(unit.ayah_to)})` : "";
 const partSuffix = seg.total > 1 ? ` — অংশ ${bnNum(seg.part)}/${bnNum(seg.total)}` : "";
+const lastReadLabel = `সূরা ${surah.name_bn} — ${unit.title}${partSuffix}`;
 ---
-<Reader title={`${surah.name_bn} — ${unitLabel}`} current={surah.n}>
+<Reader
+  title={`${surah.name_bn} — ${unitLabel}`}
+  current={surah.n}
+  prev={prevLink}
+  next={nextLink}
+  lastReadLabel={lastReadLabel}
+>
   <Breadcrumb trail={[
     { href: "/", label: "সূচিপত্র" },
     { href: `/surah/${nn(surah.n)}/`, label: `সূরা ${surah.name_bn}` },
     { label: `${unitLabel}${ayahRange}${partSuffix}` },
   ]} />
   <div class="ruku-sticky">
-    {unit.title}{seg.total > 1 && <small>অংশ {bnNum(seg.part)}/{bnNum(seg.total)}</small>}
+    <span>{unit.title}</span>
+    {seg.total > 1 && <small>অংশ {bnNum(seg.part)}/{bnNum(seg.total)}</small>}
   </div>
+  <AyahJumper ayahs={ayahNums} />
   <ReaderToolbar />
   {PHASE === "bilingual" && <PhaseBanner />}
   <article>
     {pBlocks.map((blk) => (
-      <BlockContent blk={blk} unitId={`${unit.id}-p${seg.part}`} fnIndex={fnIndex} phase={PHASE} />
+      <BlockContent
+        blk={blk}
+        unitId={`${unit.id}-p${seg.part}`}
+        fnIndex={fnIndex}
+        phase={PHASE}
+        surahN={surah.n}
+        surahName={surah.name_bn}
+      />
     ))}
   </article>
   <FootnotePanel footnotes={pFns} unitId={`${unit.id}-p${seg.part}`} fnIndex={fnIndex} />
-  <PrevNext prev={neighbor(-1)} next={neighbor(1)} />
+  <PrevNext prev={prevLink} next={nextLink} />
 </Reader>
 
 <TocRail slot="rail" toc={pToc} title={unit.title} />

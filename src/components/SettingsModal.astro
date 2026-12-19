@@ -1,0 +1,179 @@
+---
+// SettingsModal — ৩টি একাডেমিক থিম, কুরআনিক আরবি রঙ, ফন্ট-সাইজ স্লাইডার ও পাঠ-নিয়ন্ত্রণ
+---
+<div class="modal-overlay" id="settings-modal" role="dialog" aria-modal="true" aria-label="পাঠ ও টাইপোগ্রাফি সেটিংস">
+  <div class="modal-card" style="max-width:460px">
+    <div class="modal-head">
+      <h3>⚙️ পাঠ ও টাইপোগ্রাফি সেটিংস</h3>
+      <button type="button" class="modal-close" data-close-modal="settings-modal" aria-label="বন্ধ করুন">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="set-group">
+        <div class="set-label"><span>কালার থিম ও চোখের আরাম</span></div>
+        <div class="theme-grid">
+          <button type="button" class="theme-opt" data-set-theme="light" style="background:#faf9f6;color:#0f5132">
+            ☀️ Paper Light
+          </button>
+          <button type="button" class="theme-opt" data-set-theme="sepia" style="background:#f4ecd8;color:#8b5e34">
+            📜 Warm Sepia
+          </button>
+          <button type="button" class="theme-opt" data-set-theme="dark" style="background:#121518;color:#34d3be">
+            🌙 Academic Dark
+          </button>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <div class="set-label"><span>কুরআনিক আরবি লেখার রঙ</span></div>
+        <div class="qcolor-grid">
+          <button type="button" class="qcolor-opt" data-set-qcolor="emerald">
+            <span class="qcolor-dot" style="background:#0f5132"></span>
+            পান্না সবুজ
+          </button>
+          <button type="button" class="qcolor-opt" data-set-qcolor="navy">
+            <span class="qcolor-dot" style="background:#0b2a3b"></span>
+            গভীর নীল
+          </button>
+          <button type="button" class="qcolor-opt" data-set-qcolor="indigo">
+            <span class="qcolor-dot" style="background:#1e3a8a"></span>
+            ইন্ডিগো
+          </button>
+          <button type="button" class="qcolor-opt" data-set-qcolor="ink">
+            <span class="qcolor-dot" style="background:#1f2937"></span>
+            ক্লাসিক কালি
+          </button>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <div class="set-label"><span>আরবি ফন্ট সাইজ</span><span class="val" id="set-ar-fs-val">26 px</span></div>
+        <input type="range" class="set-range" id="set-ar-fs" min="20" max="42" step="1" value="26" />
+      </div>
+
+      <div class="set-group">
+        <div class="set-label"><span>বাংলা ফন্ট সাইজ</span><span class="val" id="set-bn-fs-val">17 px</span></div>
+        <input type="range" class="set-range" id="set-bn-fs" min="14" max="24" step="1" value="17" />
+      </div>
+
+      <div class="set-group">
+        <div class="set-label"><span>আরবি লাইন-হাইট</span><span class="val" id="set-ar-lh-val">2.05</span></div>
+        <input type="range" class="set-range" id="set-ar-lh" min="1.6" max="2.8" step="0.05" value="2.05" />
+      </div>
+
+      <div class="set-group" style="display:flex; flex-direction:column; gap:0.5rem">
+        <label style="display:flex; align-items:center; justify-content:space-between; font-size:0.82rem; font-weight:600; cursor:pointer">
+          <span>আরবি মূলপাঠ দেখান</span>
+          <input type="checkbox" id="set-show-ar" checked style="accent-color:var(--accent); width:16px; height:16px" />
+        </label>
+        <label style="display:flex; align-items:center; justify-content:space-between; font-size:0.82rem; font-weight:600; cursor:pointer">
+          <span>গবেষণা পাঠ (তাহকীকী পাদটীকা)</span>
+          <input type="checkbox" id="set-show-dh" style="accent-color:var(--accent); width:16px; height:16px" />
+        </label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-secondary" id="set-reset">ডিফল্ট রিসেট</button>
+      <button type="button" class="btn-primary" data-close-modal="settings-modal">ঠিক আছে</button>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var modal = document.getElementById("settings-modal");
+    if (!modal) return;
+    var get = function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+    var set = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+    var del = function (k) { try { localStorage.removeItem(k); } catch (e) {} };
+
+    var arFs = document.getElementById("set-ar-fs");
+    var bnFs = document.getElementById("set-bn-fs");
+    var arLh = document.getElementById("set-ar-lh");
+    var arFsVal = document.getElementById("set-ar-fs-val");
+    var bnFsVal = document.getElementById("set-bn-fs-val");
+    var arLhVal = document.getElementById("set-ar-lh-val");
+    var showAr = document.getElementById("set-show-ar");
+    var showDh = document.getElementById("set-show-dh");
+
+    function syncUI() {
+      var th = get("rk-theme", "light");
+      modal.querySelectorAll("[data-set-theme]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-set-theme") === th);
+      });
+      var qc = get("rk-qcolor", "emerald");
+      modal.querySelectorAll("[data-set-qcolor]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-set-qcolor") === qc);
+      });
+      var af = get("rk-ar-fs", "");
+      if (af) { arFs.value = af; arFsVal.textContent = af + " px"; }
+      var bf = get("rk-bn-fs", "");
+      if (bf) { bnFs.value = bf; bnFsVal.textContent = bf + " px"; }
+      var lh = get("rk-ar-lh", "2.05");
+      arLh.value = lh; arLhVal.textContent = lh;
+      showAr.checked = get("rk-ar", "show") !== "hide";
+      showDh.checked = get("rk-dh", "off") === "on";
+    }
+
+    window.openSettingsModal = function () { syncUI(); modal.classList.add("open"); };
+
+    modal.querySelectorAll("[data-set-theme]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var v = b.getAttribute("data-set-theme");
+        root.setAttribute("data-theme", v); set("rk-theme", v);
+        if (window.updateThemeIcon) window.updateThemeIcon();
+        syncUI();
+      });
+    });
+    modal.querySelectorAll("[data-set-qcolor]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var v = b.getAttribute("data-set-qcolor");
+        root.setAttribute("data-qcolor", v); set("rk-qcolor", v);
+        syncUI();
+      });
+    });
+    arFs.addEventListener("input", function () {
+      root.style.setProperty("--fs-ar", arFs.value + "px");
+      arFsVal.textContent = arFs.value + " px"; set("rk-ar-fs", arFs.value);
+    });
+    bnFs.addEventListener("input", function () {
+      root.style.setProperty("--fs-bn", bnFs.value + "px");
+      bnFsVal.textContent = bnFs.value + " px"; set("rk-bn-fs", bnFs.value);
+    });
+    arLh.addEventListener("input", function () {
+      root.style.setProperty("--lh-ar", arLh.value);
+      arLhVal.textContent = arLh.value; set("rk-ar-lh", arLh.value);
+    });
+    showAr.addEventListener("change", function () {
+      var v = showAr.checked ? "show" : "hide";
+      set("rk-ar", v); root.classList.toggle("hide-ar", v === "hide");
+      var tbAr = document.getElementById("tb-ar");
+      if (tbAr) {
+        tbAr.textContent = v === "hide" ? "আরবী: লুকানো" : "আরবী: দৃশ্যমান";
+        tbAr.classList.toggle("on", v === "hide");
+      }
+    });
+    showDh.addEventListener("change", function () {
+      var v = showDh.checked ? "on" : "off";
+      set("rk-dh", v); root.classList.toggle("show-dh", v === "on");
+      var tbDh = document.getElementById("tb-dh");
+      if (tbDh) tbDh.checked = v === "on";
+    });
+    document.getElementById("set-reset").addEventListener("click", function () {
+      ["rk-theme", "rk-qcolor", "rk-ar-fs", "rk-bn-fs", "rk-ar-lh", "rk-ar", "rk-dh", "rk-fs"].forEach(del);
+      root.setAttribute("data-theme", "light");
+      root.removeAttribute("data-qcolor");
+      root.setAttribute("data-fs", "2");
+      root.style.removeProperty("--fs-ar");
+      root.style.removeProperty("--fs-bn");
+      root.style.removeProperty("--lh-ar");
+      root.classList.remove("hide-ar", "show-dh");
+      arFs.value = "26"; arFsVal.textContent = "26 px";
+      bnFs.value = "17"; bnFsVal.textContent = "17 px";
+      arLh.value = "2.05"; arLhVal.textContent = "2.05";
+      if (window.updateThemeIcon) window.updateThemeIcon();
+      syncUI();
+      if (window.showToast) window.showToast("সেটিংস ডিফল্ট অবস্থায় ফিরিয়ে আনা হয়েছে");
+    });
+  })();
+</script>

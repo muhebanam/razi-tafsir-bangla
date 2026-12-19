@@ -1,0 +1,14 @@
+---
+// AyahJumper — বর্তমান রুকুর আয়াতসমূহে এক-ক্লিকে যাওয়ার অনুভূমিক পিল বার
+import { bnNum } from "../lib/inline.mjs";
+interface Props { ayahs: number[]; }
+const { ayahs } = Astro.props;
+---
+{ayahs.length > 1 && (
+  <nav class="ayah-jumper" aria-label="দ্রুত আয়াত নির্বাচন">
+    <span class="aj-lbl">আয়াত:</span>
+    {ayahs.map((n) => (
+      <a href={`#ay-${n}`} data-aj={n}>{bnNum(n)}</a>
+    ))}
+  </nav>
+)}

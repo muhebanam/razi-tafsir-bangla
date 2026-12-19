@@ -1,0 +1,161 @@
+---
+// SearchModal — কমান্ড প্যালেট সার্চ (Ctrl+K / '/'): সূরা:আয়াত, আরবী ও বাংলা অনুসন্ধান
+---
+<div class="modal-overlay top-align" id="search-modal" role="dialog" aria-modal="true" aria-label="তাফসীরে কাবীর সার্চ">
+  <div class="modal-card wide" style="max-height:80vh">
+    <div class="search-bar">
+      <span aria-hidden="true">🔍</span>
+      <input
+        type="text"
+        id="search-input"
+        placeholder="আয়াত, সূরা বা শব্দ খুঁজুন (যেমন: '২:২৫৫', '4:58', 'আমানত', 'আল্লাহ')..."
+        autocomplete="off"
+      />
+      <button type="button" class="modal-close" id="search-clear" style="display:none" aria-label="মুছুন">×</button>
+      <button type="button" class="modal-close" data-close-modal="search-modal">ESC</button>
+    </div>
+    <div class="modal-body" id="search-results">
+      <div style="text-align:center; padding:1.6rem 0.5rem; color:var(--ink-soft); font-size:0.84rem">
+        <div style="font-size:1.8rem; opacity:0.45; margin-bottom:0.4rem">📖</div>
+        <p style="margin:0 0 0.7rem">প্রকাশিত সূরাসমূহের যেকোনো আয়াত, সূরা নম্বর (যেমন <strong>৪:৫৮</strong>) বা বাংলা/আরবী শব্দ দিয়ে খুঁজুন।</p>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:0.35rem">
+          {["১:১", "২:২৫৫", "৪:৫৮", "আমানত", "তাওবা", "হিকমত"].map((term) => (
+            <button type="button" class="btn-secondary search-chip" data-term={term} style="padding:0.2rem 0.55rem; font-size:0.75rem">#{term}</button>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var modal = document.getElementById("search-modal");
+    var input = document.getElementById("search-input");
+    var clearBtn = document.getElementById("search-clear");
+    var resultsEl = document.getElementById("search-results");
+    if (!modal || !input || !resultsEl) return;
+
+    var indexData = null;
+    var loading = false;
+    var defaultHtml = resultsEl.innerHTML;
+    var bnDigits = "০১২৩৪৫৬৭৮৯";
+
+    function toBn(n) {
+      return String(n).replace(/\d/g, function (d) { return bnDigits[Number(d)]; });
+    }
+    function toEn(s) {
+      return String(s).replace(/[০-৯]/g, function (d) { return bnDigits.indexOf(d); });
+    }
+    function normAr(s) {
+      return String(s || "")
+        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+        .replace(/[أإآٱ]/g, "ا")
+        .replace(/ة/g, "ه")
+        .replace(/ى/g, "ي")
+        .toLowerCase();
+    }
+    function normBn(s) {
+      return String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+    }
+    function escHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function highlight(text, q) {
+      var safe = escHtml(text);
+      if (!q || q.length < 2) return safe;
+      try {
+        var re = new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+        return safe.replace(re, '<mark class="hl">$1</mark>');
+      } catch (e) { return safe; }
+    }
+
+    function loadIndex(cb) {
+      if (indexData) return cb();
+      if (loading) return;
+      loading = true;
+      resultsEl.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--ink-soft);font-size:0.85rem">সার্চ ডাটাবেজ লোড হচ্ছে...</div>';
+      fetch("/search_index.json")
+        .then(function (r) { return r.json(); })
+        .then(function (d) { indexData = d; loading = false; cb(); })
+        .catch(function () {
+          loading = false;
+          resultsEl.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--ink-soft);font-size:0.85rem">সার্চ ইনডেক্স লোড করা যায়নি।</div>';
+        });
+    }
+
+    function renderResults() {
+      var q = input.value.trim();
+      clearBtn.style.display = q ? "inline-flex" : "none";
+      if (!q) { resultsEl.innerHTML = defaultHtml; bindChips(); return; }
+      if (!indexData) { loadIndex(renderResults); return; }
+
+      var hits = [];
+      var m = toEn(q).match(/^(\d+)[:.\s]+(\d+)$/);
+      if (m) {
+        var sNum = Number(m[1]), aNum = Number(m[2]);
+        hits = indexData.filter(function (x) { return x.s === sNum && x.a === aNum; });
+      } else {
+        var qAr = normAr(q);
+        var qBn = normBn(q);
+        for (var i = 0; i < indexData.length; i++) {
+          var it = indexData[i];
+          if ((qBn && normBn(it.bn + " " + it.sn + " " + it.ut).indexOf(qBn) !== -1) ||
+              (qAr && normAr(it.ar).indexOf(qAr) !== -1)) {
+            hits.push(it);
+            if (hits.length >= 40) break;
+          }
+        }
+      }
+
+      if (!hits.length) {
+        resultsEl.innerHTML = '<div style="text-align:center;padding:2rem;color:var(--ink-soft);font-size:0.85rem">“' + escHtml(q) + '”-এর কোনো ফলাফল পাওয়া যায়নি।</div>';
+        return;
+      }
+
+      var html = '<div style="font-size:0.74rem;color:var(--ink-soft);margin-bottom:0.5rem">' + toBn(hits.length) + 'টি ফলাফল পাওয়া গেছে</div>';
+      html += hits.map(function (it) {
+        var label = "সূরা " + escHtml(it.sn) + " (" + toBn(it.s) + ":" + toBn(it.a) + ") · " + escHtml(it.ut);
+        return '<a class="search-result-item" href="' + escHtml(it.u) + '" data-search-link>' +
+          '<div class="sr-meta">' + label + '</div>' +
+          (it.ar ? '<div class="sr-ar" dir="rtl" lang="ar">' + escHtml(it.ar) + '</div>' : "") +
+          (it.bn ? '<div class="sr-bn">' + highlight(it.bn, q) + '</div>' : "") +
+          '</a>';
+      }).join("");
+      resultsEl.innerHTML = html;
+      resultsEl.querySelectorAll("[data-search-link]").forEach(function (a) {
+        a.addEventListener("click", function () { modal.classList.remove("open"); });
+      });
+    }
+
+    function bindChips() {
+      resultsEl.querySelectorAll(".search-chip").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          input.value = btn.getAttribute("data-term") || "";
+          renderResults();
+          input.focus();
+        });
+      });
+    }
+    bindChips();
+
+    window.openSearchModal = function () {
+      modal.classList.add("open");
+      loadIndex(function () { if (input.value.trim()) renderResults(); });
+      setTimeout(function () { input.focus(); }, 30);
+    };
+
+    var timer;
+    input.addEventListener("input", function () {
+      clearTimeout(timer);
+      timer = setTimeout(renderResults, 90);
+    });
+    clearBtn.addEventListener("click", function () {
+      input.value = "";
+      renderResults();
+      input.focus();
+    });
+  })();
+</script>

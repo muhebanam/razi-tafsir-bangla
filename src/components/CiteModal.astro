@@ -1,0 +1,90 @@
+---
+// CiteModal — বাংলা একাডেমিক, APA 7th, Chicago, BibTeX উদ্ধৃতি ও পার্মালিংক কপি
+---
+<div class="modal-overlay" id="cite-modal" role="dialog" aria-modal="true" aria-label="উদ্ধৃতি ও রেফারেন্স কপি">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="cite-title">❝ একাডেমিক উদ্ধৃতি (Cite)</h3>
+      <button type="button" class="modal-close" data-close-modal="cite-modal" aria-label="বন্ধ করুন">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="cite-tabs">
+        <button type="button" class="active" data-cfmt="bn">বাংলা একাডেমিক</button>
+        <button type="button" data-cfmt="apa">APA 7th</button>
+        <button type="button" data-cfmt="chicago">Chicago</button>
+        <button type="button" data-cfmt="bibtex">BibTeX</button>
+      </div>
+      <div class="cite-box" id="cite-text"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-secondary" id="cite-copy-link">🔗 লিংক কপি</button>
+      <button type="button" class="btn-primary" id="cite-copy-btn">📋 উদ্ধৃতি কপি করুন</button>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var modal = document.getElementById("cite-modal");
+    var titleEl = document.getElementById("cite-title");
+    var textEl = document.getElementById("cite-text");
+    if (!modal || !textEl) return;
+
+    var ctx = null;
+    var fmt = "bn";
+    var bnDigits = "০১২৩৪৫৬৭৮৯";
+    function toBn(n) { return String(n).replace(/\d/g, function (d) { return bnDigits[Number(d)]; }); }
+
+    function buildCitations() {
+      var year = new Date().getFullYear();
+      var url = ctx.url || window.location.href;
+      var label = ctx.label || document.title;
+      return {
+        bn: "ইমাম ফখরুদ্দীন আর-রাযী (রহ.), তাফসীরে কাবীর (মাফাতীহুল গায়ব) বাংলা সংস্করণ: " + label + " (" + toBn(year) + "), উপলব্ধ: " + url,
+        apa: "Al-Razi, F. (" + year + "). Tafsir al-Kabir (Mafatih al-Ghayb) — Bengali Edition: " + label + ". " + url,
+        chicago: "Al-Razi, Fakhr al-Din. \"" + label + ".\" In Tafsir al-Kabir (Mafatih al-Ghayb), Bengali Edition. Accessed " + year + ". " + url + ".",
+        bibtex: "@misc{razi_tafsir_bn,\n  author = {Al-Razi, Fakhr al-Din},\n  title = {Tafsir al-Kabir (Bengali Edition): " + label + "},\n  year = {" + year + "},\n  howpublished = {\\url{" + url + "}}\n}"
+      };
+    }
+
+    function render() {
+      if (!ctx) return;
+      var c = buildCitations();
+      titleEl.textContent = "❝ উদ্ধৃতি — " + (ctx.label || "");
+      textEl.textContent = c[fmt];
+      textEl.style.fontFamily = fmt === "bibtex" ? "ui-monospace, SFMono-Regular, monospace" : "var(--font-bn)";
+      modal.querySelectorAll("[data-cfmt]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-cfmt") === fmt);
+      });
+    }
+
+    window.openCiteModal = function (c) {
+      ctx = c;
+      render();
+      modal.classList.add("open");
+    };
+
+    modal.querySelectorAll("[data-cfmt]").forEach(function (b) {
+      b.addEventListener("click", function () { fmt = b.getAttribute("data-cfmt"); render(); });
+    });
+
+    function copy(txt, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () {
+          if (window.showToast) window.showToast(msg);
+        });
+      } else {
+        if (window.showToast) window.showToast("কপি করতে টেক্সট নির্বাচন করুন");
+      }
+    }
+
+    document.getElementById("cite-copy-btn").addEventListener("click", function () {
+      if (!ctx) return;
+      copy(buildCitations()[fmt], "উদ্ধৃতি কপি হয়েছে!");
+    });
+    document.getElementById("cite-copy-link").addEventListener("click", function () {
+      if (!ctx) return;
+      copy(ctx.url || window.location.href, "পার্মালিংক কপি হয়েছে!");
+    });
+  })();
+</script>

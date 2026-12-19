@@ -1,16 +1,16 @@
 ---
-// ReaderToolbar — আরবী দেখান/লুকান, ফন্ট-সাইজ, থিম, তাহকীকী-গেট (localStorage-স্থায়ী)
+// ReaderToolbar — আরবী দেখান/লুকান, ফন্ট-সাইজ, তাহকীকী-গেট, থিম ও সেটিংস
 ---
 <div class="reader-toolbar" role="toolbar" aria-label="পাঠকের সরঞ্জাম">
-  <button id="tb-ar" title="আরবী খণ্ড দেখান/লুকান">আরবী: দৃশ্যমান</button>
+  <button type="button" id="tb-ar" title="আরবী খণ্ড দেখান/লুকান">আরবী: দৃশ্যমান</button>
   <span class="fs-group" aria-label="ফন্ট-সাইজ">
-    <button data-fs="1">A−</button>
-    <button data-fs="2" class="on">A</button>
-    <button data-fs="3">A+</button>
-    <button data-fs="4">A++</button>
+    <button type="button" data-fs="1">A−</button>
+    <button type="button" data-fs="2" class="on">A</button>
+    <button type="button" data-fs="3">A+</button>
+    <button type="button" data-fs="4">A++</button>
   </span>
   <label><input type="checkbox" id="tb-dh" /> গবেষণা পাঠ (তাহকীকী)</label>
-  <button id="tb-theme" title="থিম">দিন/রাত</button>
+  <button type="button" id="tb-settings" onclick="window.openSettingsModal && window.openSettingsModal()" title="পূর্ণাঙ্গ সেটিংস">Aa সেটিংস</button>
 </div>
 
 <script is:inline>
@@ -18,15 +18,6 @@
     var root = document.documentElement;
     var get = function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
     var set = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
-
-    // থিম
-    var theme = get("rk-theme", "light");
-    root.setAttribute("data-theme", theme);
-    var tbTheme = document.getElementById("tb-theme");
-    if (tbTheme) tbTheme.addEventListener("click", function () {
-      theme = theme === "light" ? "dark" : "light";
-      root.setAttribute("data-theme", theme); set("rk-theme", theme);
-    });
 
     // আরবী দৃশ্যমানতা
     var ar = get("rk-ar", "show");
@@ -37,15 +28,24 @@
       if (tbAr) tbAr.classList.toggle("on", ar === "hide");
     };
     syncAr();
-    if (tbAr) tbAr.addEventListener("click", function () { ar = ar === "hide" ? "show" : "hide"; set("rk-ar", ar); syncAr(); });
+    if (tbAr) tbAr.addEventListener("click", function () {
+      ar = ar === "hide" ? "show" : "hide"; set("rk-ar", ar); syncAr();
+    });
 
     // ফন্ট-সাইজ
     var fs = get("rk-fs", "2");
-    root.setAttribute("data-fs", fs);
+    if (!get("rk-ar-fs", "") && !get("rk-bn-fs", "")) {
+      root.setAttribute("data-fs", fs);
+    }
     document.querySelectorAll("[data-fs]").forEach(function (b) {
       b.classList.toggle("on", b.getAttribute("data-fs") === fs);
       b.addEventListener("click", function () {
-        fs = b.getAttribute("data-fs"); root.setAttribute("data-fs", fs); set("rk-fs", fs);
+        fs = b.getAttribute("data-fs");
+        root.setAttribute("data-fs", fs);
+        root.style.removeProperty("--fs-ar");
+        root.style.removeProperty("--fs-bn");
+        try { localStorage.removeItem("rk-ar-fs"); localStorage.removeItem("rk-bn-fs"); } catch (e) {}
+        set("rk-fs", fs);
         document.querySelectorAll("[data-fs]").forEach(function (x) { x.classList.toggle("on", x === b); });
       });
     });
@@ -55,6 +55,8 @@
     var tbDh = document.getElementById("tb-dh");
     var syncDh = function () { root.classList.toggle("show-dh", dh === "on"); if (tbDh) tbDh.checked = dh === "on"; };
     syncDh();
-    if (tbDh) tbDh.addEventListener("click", function () { dh = dh === "on" ? "off" : "on"; set("rk-dh", dh); syncDh(); });
+    if (tbDh) tbDh.addEventListener("click", function () {
+      dh = dh === "on" ? "off" : "on"; set("rk-dh", dh); syncDh();
+    });
   })();
 </script>
